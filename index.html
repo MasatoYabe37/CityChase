@@ -734,7 +734,9 @@
     let fbDb = null;
     let currentUid = null;
     let roomRef = null;
-    let roomUnsub = null;
+    let metaUnsub = null;
+    let stateUnsub = null;
+    let revealUnsub = null;
     let secretUnsub = null;
     let requestUnsub = null;
 
@@ -1816,6 +1818,10 @@
       if (!sel || !isValidRunnerMove(sel.r, sel.c)) return;
 
       playSFX('carMove');
+      if (appState.round === 1) {
+        appState.secretTraces = {};
+        appState.runnerPos = null;
+      }
       const prev = appState.runnerPos;
       if (prev) {
         const dx = sel.c - prev.c;
@@ -2107,37 +2113,47 @@
 
     function detachRoomListeners() {
       if (roomRef) {
-        if (roomUnsub) roomRef.off('value', roomUnsub);
+        if (metaUnsub) roomRef.child('meta').off('value', metaUnsub);
+        if (stateUnsub) roomRef.child('state').off('value', stateUnsub);
+        if (revealUnsub) roomRef.child('reveal').off('value', revealUnsub);
         if (secretUnsub) roomRef.child('secret').off('value', secretUnsub);
         if (requestUnsub) roomRef.child('requests/chaserAction').off('value', requestUnsub);
       }
       roomRef = null;
-      roomUnsub = null;
+      metaUnsub = null;
+      stateUnsub = null;
+      revealUnsub = null;
       secretUnsub = null;
       requestUnsub = null;
     }
 
     async function createOnlineRoom() {
       if (!fbDb || !currentUid) {
-        showToast('Firebaseが未設定です');
+        showToast('Firebaseに接続できていません（設定・匿名認証を確認）', 3500);
         return;
       }
       initAudio();
       playSFX('click');
 
-      const code = randomRoomCode();
-      const creatorRole = appState.selectedRoleChoice;
-      const joinerRole = creatorRole === 'runner' ? 'chaser' : 'runner';
+      const createBtn = document.getElementById('btn-create-room');
+      createBtn.disabled = true;
+      const prevBtnText = createBtn.textContent;
+      createBtn.textContent = '部屋を作成中...';
 
-      resetGameState();
-      appState.mode = 'online';
-      appState.roomCode = code;
-      appState.myRole = creatorRole;
-      appState.status = 'waiting';
+      try {
+        const code = randomRoomCode();
+        const creatorRole = appState.selectedRoleChoice;
+        const joinerRole = creatorRole === 'runner' ? 'chaser' : 'runner';
 
-      roomRef = fbDb.ref(`rooms/${code}`);
-      await roomRef.set({
-        meta: {
+        resetGameState();
+        appState.mode = 'online';
+        appState.roomCode = code;
+        appState.myRole = creatorRole;
+        appState.status = 'waiting';
+
+        roomRef = fbDb.ref(`rooms/${code}`);
+        // Write child nodes individually to comply with child-level RTDB security rules
+        await roomRef.child('meta').set({
           createdAt: firebase.database.ServerValue.TIMESTAMP,
           creatorUid: currentUid,
           creatorRole,
@@ -2146,28 +2162,37 @@
           status: 'waiting',
           winner: null,
           winReason: ''
-        },
-        state: {
+        });
+        await roomRef.child('state').set({
           round: 1,
           turn: 'runner',
           chaserPos: null,
           lastEvent: null
-        }
-      });
+        });
 
-      window.location.hash = `room=${code}`;
-      document.getElementById('display-room-code').textContent = code;
-      document.getElementById('waiting-role-desc').textContent =
-        `あなたの役割: ${creatorRole === 'runner' ? '🚗 逃走者（犯人）' : '🚁 追跡者（警察）'}`;
-      document.getElementById('lobby-overlay').classList.add('hidden');
-      document.getElementById('waiting-overlay').classList.remove('hidden');
+        window.location.hash = `room=${code}`;
+        document.getElementById('display-room-code').textContent = code;
+        document.getElementById('waiting-role-desc').textContent =
+          `あなたの役割: ${creatorRole === 'runner' ? '🚗 逃走者（犯人）' : '🚁 追跡者（警察）'}`;
+        document.getElementById('lobby-overlay').classList.add('hidden');
+        document.getElementById('waiting-overlay').classList.remove('hidden');
 
-      attachRoomListeners();
+        attachRoomListeners();
+      } catch (err) {
+        console.error('createOnlineRoom error:', err);
+        showToast('部屋作成エラー: ' + (err && err.code ? err.code : err.message || err), 4500);
+        appState.mode = 'lobby';
+        appState.status = 'lobby';
+        roomRef = null;
+      } finally {
+        createBtn.disabled = false;
+        createBtn.textContent = prevBtnText;
+      }
     }
 
     async function joinOnlineRoom() {
       if (!fbDb || !currentUid) {
-        showToast('Firebaseが未設定です');
+        showToast('Firebaseに接続できていません（設定・匿名認証を確認）', 3500);
         return;
       }
       const code = document.getElementById('join-code-input').value.trim().toUpperCase();
@@ -2178,69 +2203,59 @@
       initAudio();
       playSFX('click');
 
-      const targetRef = fbDb.ref(`rooms/${code}`);
-      const snap = await targetRef.child('meta').once('value');
-      const meta = snap.val();
-      if (!meta) {
-        showToast('部屋が見つかりません');
-        return;
+      try {
+        const targetRef = fbDb.ref(`rooms/${code}`);
+        const snap = await targetRef.child('meta').once('value');
+        const meta = snap.val();
+        if (!meta) {
+          showToast('部屋が見つかりません');
+          return;
+        }
+
+        let myRole;
+        if (meta.creatorUid === currentUid) {
+          myRole = meta.creatorRole;
+        } else if (!meta.joinerUid || meta.joinerUid === currentUid) {
+          myRole = meta.creatorRole === 'runner' ? 'chaser' : 'runner';
+          await targetRef.child('meta').update({
+            joinerUid: currentUid,
+            joinerRole: myRole,
+            status: 'playing'
+          });
+        } else {
+          showToast('この部屋はすでに満員です');
+          return;
+        }
+
+        resetGameState();
+        appState.mode = 'online';
+        appState.roomCode = code;
+        appState.myRole = myRole;
+        roomRef = targetRef;
+        window.location.hash = `room=${code}`;
+
+        document.getElementById('lobby-overlay').classList.add('hidden');
+        document.getElementById('waiting-overlay').classList.add('hidden');
+        resetCamera();
+        attachRoomListeners();
+      } catch (err) {
+        console.error('joinOnlineRoom error:', err);
+        showToast('参加エラー: ' + (err && err.code ? err.code : err.message || err), 4500);
       }
-
-      let myRole;
-      if (meta.creatorUid === currentUid) {
-        myRole = meta.creatorRole;
-      } else if (!meta.joinerUid || meta.joinerUid === currentUid) {
-        myRole = meta.creatorRole === 'runner' ? 'chaser' : 'runner';
-        await targetRef.child('meta').update({
-          joinerUid: currentUid,
-          joinerRole: myRole,
-          status: 'playing'
-        });
-      } else {
-        showToast('この部屋はすでに満員です');
-        return;
-      }
-
-      resetGameState();
-      appState.mode = 'online';
-      appState.roomCode = code;
-      appState.myRole = myRole;
-      roomRef = targetRef;
-      window.location.hash = `room=${code}`;
-
-      document.getElementById('lobby-overlay').classList.add('hidden');
-      document.getElementById('waiting-overlay').classList.add('hidden');
-      resetCamera();
-      attachRoomListeners();
     }
 
     function attachRoomListeners() {
       if (!roomRef) return;
 
-      roomUnsub = roomRef.on('value', (snap) => {
-        const data = snap.val();
-        if (!data || !data.meta) return;
-
-        const meta = data.meta;
-        const st = data.state || {};
+      // Subscribe per child node to comply with child-level RTDB security rules
+      metaUnsub = roomRef.child('meta').on('value', (snap) => {
+        const meta = snap.val();
+        if (!meta) return;
         const prevStatus = appState.status;
 
         appState.status = meta.status;
         appState.winner = meta.winner || null;
         appState.winReason = meta.winReason || '';
-        appState.round = st.round || 1;
-        appState.turn = st.turn || 'runner';
-        appState.chaserPos = st.chaserPos || null;
-        appState.discoveredTraces = st.discoveredTraces || {};
-        appState.checkedEmpty = st.checkedEmpty || {};
-        appState.revealedRunnerPos = (data.reveal && data.reveal.runnerPos) || null;
-
-        if (st.lastEvent && st.lastEvent.ts && st.lastEvent.ts !== appState.lastEventTs) {
-          appState.lastEventTs = st.lastEvent.ts;
-          if (st.lastEvent.type === 'trace') playSFX('trace');
-          if (st.lastEvent.type === 'empty') playSFX('empty');
-          showToast(st.lastEvent.msg, 2400);
-        }
 
         if (prevStatus === 'waiting' && meta.status === 'playing') {
           document.getElementById('waiting-overlay').classList.add('hidden');
@@ -2257,6 +2272,41 @@
         }
 
         updateHUD();
+      }, (err) => {
+        console.error('meta listener error:', err);
+        showToast('同期エラー(meta): ' + (err.code || err.message), 4000);
+      });
+
+      stateUnsub = roomRef.child('state').on('value', (snap) => {
+        const st = snap.val() || {};
+        appState.round = st.round || 1;
+        appState.turn = st.turn || 'runner';
+        appState.chaserPos = st.chaserPos || null;
+        appState.discoveredTraces = st.discoveredTraces || {};
+        appState.checkedEmpty = st.checkedEmpty || {};
+
+        if (st.lastEvent && st.lastEvent.ts && st.lastEvent.ts !== appState.lastEventTs) {
+          appState.lastEventTs = st.lastEvent.ts;
+          if (st.lastEvent.type === 'trace') playSFX('trace');
+          if (st.lastEvent.type === 'empty') playSFX('empty');
+          if (st.lastEvent.type === 'rematch') {
+            resetGameState();
+            appState.round = st.round || 1;
+            appState.turn = st.turn || 'runner';
+          }
+          showToast(st.lastEvent.msg, 2400);
+        }
+
+        updateHUD();
+      }, (err) => {
+        console.error('state listener error:', err);
+        showToast('同期エラー(state): ' + (err.code || err.message), 4000);
+      });
+
+      revealUnsub = roomRef.child('reveal').on('value', (snap) => {
+        const rv = snap.val();
+        appState.revealedRunnerPos = (rv && rv.runnerPos) || null;
+        sync3DVisuals();
       });
 
       // Runner listens to secret & incoming chaserAction requests
@@ -2281,9 +2331,11 @@
       }
       if (roomRef) {
         resetGameState();
-        await roomRef.child('secret').remove();
-        await roomRef.child('reveal').remove();
-        await roomRef.child('requests').remove();
+        if (appState.myRole === 'runner') {
+          await roomRef.child('secret').remove().catch(() => {});
+          await roomRef.child('reveal').remove().catch(() => {});
+        }
+        await roomRef.child('requests').remove().catch(() => {});
         await roomRef.child('state').set({
           round: 1,
           turn: 'runner',
