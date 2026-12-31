@@ -12,15 +12,16 @@
   <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
   <style>
     :root {
-      --bg-dark: #090e1a;
-      --panel-bg: rgba(12, 19, 36, 0.86);
-      --panel-border: rgba(148, 163, 184, 0.22);
-      --text-main: #f1f5f9;
+      --bg-dark: #101828;
+      --panel-bg: rgba(15, 23, 42, 0.9);
+      --panel-border: rgba(148, 163, 184, 0.28);
+      --text-main: #f8fafc;
       --text-sub: #94a3b8;
       --accent-runner: #06b6d4;
       --accent-runner-glow: rgba(6, 182, 212, 0.35);
       --accent-chaser: #f43f5e;
       --accent-chaser-glow: rgba(244, 63, 94, 0.35);
+      --accent-move: #3b82f6;
       --accent-trace: #f59e0b;
       --accent-ok: #10b981;
       --safe-top: env(safe-area-inset-top, 0px);
@@ -61,7 +62,7 @@
       left: 0;
       right: 0;
       z-index: 10;
-      padding: calc(10px + var(--safe-top)) 12px 10px;
+      padding: calc(10px + var(--safe-top)) 12px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -88,7 +89,7 @@
       display: flex;
       align-items: center;
       gap: 6px;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
       white-space: nowrap;
     }
 
@@ -119,38 +120,37 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
-      transition: transform 0.12s ease, background 0.12s ease;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      transition: transform 0.12s ease;
     }
 
     .icon-btn:active {
       transform: scale(0.92);
     }
 
-    /* Turn Banner / Toast */
+    /* Turn Banner */
     #status-banner {
       position: fixed;
-      top: calc(58px + var(--safe-top));
+      top: calc(56px + var(--safe-top));
       left: 50%;
       transform: translateX(-50%);
       z-index: 10;
       pointer-events: none;
       max-width: calc(100% - 24px);
-      background: rgba(15, 23, 42, 0.88);
-      border: 1px solid var(--panel-border);
+      background: rgba(15, 23, 42, 0.92);
+      border: 1.5px solid var(--panel-border);
       backdrop-filter: blur(10px);
       -webkit-backdrop-filter: blur(10px);
       padding: 6px 14px;
       border-radius: 999px;
       font-size: 12px;
-      font-weight: 600;
+      font-weight: 700;
       color: #e2e8f0;
       text-align: center;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
-      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.4);
-      transition: border-color 0.2s ease, color 0.2s ease;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
     }
 
     #status-banner.my-turn-runner {
@@ -172,11 +172,10 @@
       left: 0;
       right: 0;
       z-index: 10;
-      padding: 10px 12px calc(12px + var(--safe-bottom));
+      padding: 8px 12px calc(12px + var(--safe-bottom));
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 8px;
       pointer-events: none;
     }
 
@@ -188,12 +187,52 @@
       -webkit-backdrop-filter: blur(14px);
       border: 1px solid var(--panel-border);
       border-radius: 18px;
-      padding: 12px 14px;
+      padding: 11px 13px;
       box-shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
       pointer-events: auto;
       display: flex;
       flex-direction: column;
-      gap: 10px;
+      gap: 9px;
+    }
+
+    .heli-selector-row {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .heli-chip {
+      height: 36px;
+      border-radius: 10px;
+      border: 1.5px solid rgba(148, 163, 184, 0.28);
+      background: rgba(30, 41, 59, 0.72);
+      color: #e2e8f0;
+      font-size: 12px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.15s ease, background 0.15s ease;
+    }
+
+    .heli-chip:active {
+      transform: scale(0.96);
+    }
+
+    .heli-chip .hdot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .heli-chip.active {
+      border-color: #ffffff;
+      background: rgba(59, 130, 246, 0.35);
+      box-shadow: 0 0 12px rgba(59, 130, 246, 0.45);
+      color: #fff;
     }
 
     .action-guide {
@@ -201,13 +240,13 @@
       align-items: center;
       justify-content: space-between;
       gap: 8px;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.35;
     }
 
     .coord-badge {
-      background: rgba(255, 255, 255, 0.1);
-      border: 1px solid rgba(255, 255, 255, 0.2);
+      background: rgba(255, 255, 255, 0.12);
+      border: 1px solid rgba(255, 255, 255, 0.24);
       border-radius: 8px;
       padding: 3px 9px;
       font-size: 12px;
@@ -225,11 +264,11 @@
 
     .btn {
       flex: 1;
-      height: 46px;
+      height: 44px;
       border: none;
       border-radius: 12px;
-      font-size: 14px;
-      font-weight: 700;
+      font-size: 13.5px;
+      font-weight: 800;
       color: #fff;
       cursor: pointer;
       display: flex;
@@ -254,9 +293,8 @@
       background: linear-gradient(135deg, #06b6d4, #0284c7);
     }
 
-    .btn-scan {
-      background: linear-gradient(135deg, #f59e0b, #d97706);
-      color: #0b1120;
+    .btn-move {
+      background: linear-gradient(135deg, #3b82f6, #1d4ed8);
     }
 
     .btn-search {
@@ -277,8 +315,8 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      font-size: 11px;
+      gap: 10px;
+      font-size: 10.5px;
       color: var(--text-sub);
       flex-wrap: wrap;
     }
@@ -290,18 +328,18 @@
     }
 
     .swatch {
-      width: 9px;
-      height: 9px;
+      width: 8px;
+      height: 8px;
       border-radius: 3px;
       display: inline-block;
     }
 
-    /* Overlay Modals (Lobby / Waiting / Result / Help) */
+    /* Overlay Modals */
     .overlay {
       position: fixed;
       inset: 0;
       z-index: 30;
-      background: rgba(6, 10, 22, 0.78);
+      background: rgba(9, 14, 26, 0.78);
       backdrop-filter: blur(8px);
       -webkit-backdrop-filter: blur(8px);
       display: flex;
@@ -319,7 +357,7 @@
       width: 100%;
       max-width: 420px;
       background: linear-gradient(180deg, rgba(17, 24, 44, 0.97), rgba(10, 15, 30, 0.98));
-      border: 1px solid rgba(148, 163, 184, 0.28);
+      border: 1px solid rgba(148, 163, 184, 0.3);
       border-radius: 22px;
       padding: 20px;
       box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
@@ -332,12 +370,11 @@
 
     .title-logo {
       text-align: center;
-      padding-bottom: 4px;
     }
 
     .title-logo h1 {
       margin: 0;
-      font-size: 26px;
+      font-size: 25px;
       font-weight: 900;
       letter-spacing: 0.08em;
       background: linear-gradient(90deg, #67e8f9, #f8fafc, #fda4af);
@@ -373,7 +410,6 @@
       font-weight: 700;
       letter-spacing: 0.06em;
       color: var(--text-sub);
-      text-transform: uppercase;
       margin-bottom: 6px;
     }
 
@@ -451,7 +487,7 @@
 
     .text-input {
       flex: 1;
-      height: 46px;
+      height: 44px;
       border-radius: 12px;
       border: 1px solid rgba(148, 163, 184, 0.35);
       background: rgba(15, 23, 42, 0.85);
@@ -489,7 +525,7 @@
     .rules-list {
       margin: 0;
       padding-left: 18px;
-      font-size: 13px;
+      font-size: 12.5px;
       line-height: 1.55;
       color: #cbd5e1;
       display: flex;
@@ -499,15 +535,15 @@
 
     .toast {
       position: fixed;
-      top: 50%;
+      top: 48%;
       left: 50%;
       transform: translate(-50%, -50%) scale(0.92);
       z-index: 50;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(248, 250, 252, 0.28);
+      background: rgba(15, 23, 42, 0.95);
+      border: 1px solid rgba(248, 250, 252, 0.3);
       padding: 12px 20px;
       border-radius: 14px;
-      font-size: 14px;
+      font-size: 13.5px;
       font-weight: 700;
       color: #f8fafc;
       text-align: center;
@@ -540,12 +576,12 @@
         <span id="role-text">逃走者</span>
       </div>
       <div class="hud-pill" id="round-pill">
-        <span>R</span>
-        <span id="round-text">1/11</span>
+        <span id="round-text">準備</span>
       </div>
     </div>
     <div class="hud-group">
-      <button class="icon-btn" id="btn-cam" title="カメラリセット">🎥</button>
+      <button class="icon-btn" id="btn-cam" title="視点リセット">🎥</button>
+      <button class="icon-btn" id="btn-topview" title="真上視点切替">🗺️</button>
       <button class="icon-btn" id="btn-mute" title="効果音切替">🔊</button>
       <button class="icon-btn" id="btn-help" title="ルール説明">?</button>
     </div>
@@ -557,25 +593,51 @@
   <!-- Bottom Action Panel -->
   <div id="bottom-hud" class="hidden">
     <div class="action-card">
+      <!-- 3-Helicopter Quick Selector (Chaser Turn) -->
+      <div class="heli-selector-row hidden" id="heli-selector-row">
+        <button type="button" class="heli-chip active" data-heli="0">
+          <span class="hdot" style="background:#ef4444;"></span>ヘリ1
+        </button>
+        <button type="button" class="heli-chip" data-heli="1">
+          <span class="hdot" style="background:#38bdf8;"></span>ヘリ2
+        </button>
+        <button type="button" class="heli-chip" data-heli="2">
+          <span class="hdot" style="background:#22c55e;"></span>ヘリ3
+        </button>
+      </div>
+
       <div class="action-guide">
-        <span id="guide-text">マスをタップして選択してください</span>
+        <span id="guide-text">タップして選択してください</span>
         <span class="coord-badge" id="selected-badge">--</span>
       </div>
-      <div class="btn-row" id="runner-actions">
-        <button class="btn btn-runner" id="btn-move-car" disabled>🚗 このマスへ移動</button>
+
+      <!-- Runner Actions -->
+      <div class="btn-row hidden" id="runner-actions">
+        <button type="button" class="btn btn-runner" id="btn-move-car" disabled>🚗 このビルに決定</button>
       </div>
-      <div class="btn-row hidden" id="chaser-actions">
-        <button class="btn btn-scan" id="btn-scan" disabled>📡 痕跡スキャン</button>
-        <button class="btn btn-search" id="btn-search" disabled>🚨 突入捜索</button>
+
+      <!-- Chaser Setup Actions -->
+      <div class="btn-row hidden" id="chaser-setup-actions">
+        <button type="button" class="btn btn-secondary" id="btn-clear-helis" style="flex:0 0 96px;">やり直す</button>
+        <button type="button" class="btn btn-ok" id="btn-confirm-helis" disabled>🚁 3機配置を完了 (0/3)</button>
       </div>
+
+      <!-- Chaser Play Actions -->
+      <div class="btn-row hidden" id="chaser-play-actions">
+        <button type="button" class="btn btn-move" id="btn-heli-move" disabled>🚁 交差点へ移動</button>
+        <button type="button" class="btn btn-search" id="btn-heli-search" disabled>🔍 周囲ビルを探索</button>
+      </div>
+
+      <!-- Waiting Actions -->
       <div class="btn-row hidden" id="wait-actions">
-        <button class="btn btn-secondary" disabled id="wait-btn-text">相手の操作を待っています...</button>
+        <button type="button" class="btn btn-secondary" disabled id="wait-btn-text">相手の操作を待っています...</button>
       </div>
+
       <div class="mini-legend">
-        <span class="legend-item"><span class="swatch" style="background:#06b6d4"></span>移動可/現在地</span>
-        <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>痕跡(4R残存)</span>
-        <span class="legend-item"><span class="swatch" style="background:#f43f5e"></span>捜索範囲</span>
-        <span class="legend-item">ドラッグ回転 / ピンチ拡大</span>
+        <span class="legend-item"><span class="swatch" style="background:#06b6d4"></span>逃走先</span>
+        <span class="legend-item"><span class="swatch" style="background:#3b82f6"></span>ヘリ移動先</span>
+        <span class="legend-item"><span class="swatch" style="background:#f43f5e"></span>周囲4棟探索</span>
+        <span class="legend-item"><span class="swatch" style="background:#f59e0b"></span>痕跡</span>
       </div>
     </div>
   </div>
@@ -585,11 +647,11 @@
     <div class="modal-card">
       <div class="title-logo">
         <h1>CITY CHASE 3D</h1>
-        <p>2人対戦・夜の都市ステルス鬼ごっこ</p>
+        <p>5×5ビル街・ヘリ3機 vs 逃走車1台</p>
       </div>
 
       <div id="firebase-status" class="notice-box">
-        Firebase接続状態を確認中...
+        Firebase接続中...
       </div>
 
       <div id="online-section">
@@ -598,12 +660,12 @@
           <button type="button" class="role-option selected-runner" id="pick-runner">
             <span class="emoji">🚗</span>
             <span class="label">逃走者（犯人）</span>
-            <span class="desc">11ラウンド逃げ切る</span>
+            <span class="desc">ビルに隠れて11R逃走</span>
           </button>
           <button type="button" class="role-option" id="pick-chaser">
             <span class="emoji">🚁</span>
             <span class="label">追跡者（警察）</span>
-            <span class="desc">痕跡から犯人を確保</span>
+            <span class="desc">ヘリ3機で包囲・確保</span>
           </button>
         </div>
         <button type="button" class="btn btn-runner" id="btn-create-room" style="width:100%;">
@@ -615,7 +677,7 @@
         <div class="section-label">ルームコードで参加</div>
         <div class="input-row">
           <input type="text" id="join-code-input" class="text-input" maxlength="6" placeholder="A1B2C3" autocomplete="off" />
-          <button type="button" class="btn btn-ok" id="btn-join-room" style="flex:0 0 110px;">参加</button>
+          <button type="button" class="btn btn-ok" id="btn-join-room" style="flex:0 0 105px;">参加</button>
         </div>
       </div>
 
@@ -639,11 +701,11 @@
       <div class="room-code-display">
         <div style="font-size:11px; color:var(--text-sub); font-weight:700;">ルームコード</div>
         <div class="code" id="display-room-code">------</div>
-        <div style="font-size:11px; color:var(--text-sub);">URL共有で相手は自動入力されます</div>
+        <div style="font-size:11px; color:var(--text-sub);">招待リンクで相手は自動入力されます</div>
       </div>
       <div class="btn-row">
         <button type="button" class="btn btn-runner" id="btn-copy-link">🔗 招待リンクをコピー</button>
-        <button type="button" class="btn btn-secondary" id="btn-copy-code" style="flex:0 0 110px;">📋 コード</button>
+        <button type="button" class="btn btn-secondary" id="btn-copy-code" style="flex:0 0 100px;">📋 コード</button>
       </div>
       <button type="button" class="btn btn-secondary" id="btn-leave-room">キャンセルして戻る</button>
     </div>
@@ -655,7 +717,7 @@
       <div style="font-size:40px;" id="pass-emoji">🚗</div>
       <h2 style="margin:0; font-size:20px;" id="pass-title">逃走者のターン</h2>
       <p style="margin:0; font-size:13px; color:var(--text-sub); line-height:1.5;" id="pass-desc">
-        画面を相手に渡してください。<br>準備ができたら下のボタンを押します。
+        画面を相手に渡してください。
       </p>
       <button type="button" class="btn btn-ok" id="btn-pass-ready">準備OK（画面を表示）</button>
     </div>
@@ -664,10 +726,10 @@
   <!-- Result Overlay -->
   <div id="result-overlay" class="overlay hidden">
     <div class="modal-card" style="text-align:center;">
-      <div style="font-size:48px;" id="result-emoji">🎉</div>
-      <h2 style="margin:0; font-size:24px; font-weight:900;" id="result-title">逃走成功！</h2>
-      <p style="margin:0; font-size:14px; color:#cbd5e1; line-height:1.5;" id="result-desc"></p>
-      <div class="notice-box ok" id="result-pos-info">犯人の最終位置: --</div>
+      <div style="font-size:46px;" id="result-emoji">🎉</div>
+      <h2 style="margin:0; font-size:23px; font-weight:900;" id="result-title">決着！</h2>
+      <p style="margin:0; font-size:13.5px; color:#cbd5e1; line-height:1.5;" id="result-desc"></p>
+      <div class="notice-box ok" id="result-pos-info">逃走者の最終位置: --</div>
       <div class="btn-row">
         <button type="button" class="btn btn-runner" id="btn-rematch">もう一度遊ぶ</button>
         <button type="button" class="btn btn-secondary" id="btn-back-lobby">ロビーへ</button>
@@ -679,14 +741,15 @@
   <div id="help-overlay" class="overlay hidden">
     <div class="modal-card">
       <div class="title-logo">
-        <h1 style="font-size:20px;">あそびかた（5×5 マップ）</h1>
+        <h1 style="font-size:20px;">あそびかた（City Chase ルール）</h1>
       </div>
       <ul class="rules-list">
-        <li><b>目標：</b>逃走者（車）は<b>11ラウンド</b>逃げ切れば勝利。追跡者（ヘリ）はそれまでに「突入捜索」で犯人の現在地を当てれば勝利です。</li>
-        <li><b>逃走者のターン：</b>1R目は好きなマスへ配置。2R目以降は上下左右の<b>隣接マス</b>へ移動します。元のマスには<b>痕跡</b>が残ります（痕跡は4ラウンド後に消滅）。</li>
-        <li><b>追跡者のターン：</b>ヘリの射程（上下左右合計<b>2マス以内</b>、1R目は自由）のマスをタップし、<b>「痕跡スキャン」</b>または<b>「突入捜索」</b>を行います。</li>
-        <li><b>スキャンと捜索の違い：</b>「痕跡スキャン」は過去に犯人が通ったか（何R目か）だけ判明します。「突入捜索」は犯人が<b>今そのマスにいる</b>と確保・勝利！（外れても痕跡があれば判明します）</li>
-        <li><b>視点操作：</b>画面ドラッグで回転、2本指ピンチ（またはホイール）で拡大縮小。右上の🎥で視点リセットできます。</li>
+        <li><b>マップ構成：</b><b>5×5のビル（25棟）</b>と、ビルの間の<b>4×4の交差点（16箇所）</b>で構成されます。逃走車はビルに隠れ、警察ヘリ3機は交差点の上を飛びます。</li>
+        <li><b>ゲーム開始の流れ：</b>①まず<b>逃走者</b>が最初に隠れるビルを1棟選びます → ②次に<b>追跡者</b>が<b>ヘリ3機</b>を好きな交差点3箇所に配置してスタート！</li>
+        <li><b>追跡者のターン：</b>ヘリ3機のうち<b>1機</b>を選び、<b>「隣接する交差点へ1マス移動」</b>または<b>「そのヘリの周囲4棟のビルから1棟を探索」</b>のどちらかを行います。</li>
+        <li><b>探索の結果：</b>犯人が今いるビルを探索すれば<b>確保（警察の勝ち）</b>！過去にいたビルなら<b>痕跡（黄色の発光マーカー）</b>が判明します。</li>
+        <li><b>逃走者のターン：</b>追跡者の手番のあと、現在地から上下左右の隣接ビルへ1マス移動します（元のビルに痕跡が残ります）。<b>11ラウンド</b>逃げ切れば逃走者の勝ち！</li>
+        <li><b>視点操作：</b>ドラッグで回転、2本指ピンチで拡大縮小、右上の 🗺️ で真上ビューに一発切替できます。</li>
       </ul>
       <button type="button" class="btn btn-secondary" id="btn-close-help">閉じる</button>
     </div>
@@ -698,9 +761,8 @@
   <script>
     // =========================================================================
     // 1. Firebase 設定
-    // ここにFirebaseの設定を貼り付け（Firebaseコンソール → プロジェクト設定 → マイアプリ）
+    // ここにFirebaseの設定を貼り付け
     // =========================================================================
-    // For Firebase JS SDK v7.20.0 and later, measurementId is optional
     const firebaseConfig = {
       apiKey: "AIzaSyC1CIKtcQWb839OkyJbO8Pwl3gX3-jwavQ",
       authDomain: "citychase-5c0ad.firebaseapp.com",
@@ -715,11 +777,13 @@
     // =========================================================================
     // 2. ゲーム定数・状態
     // =========================================================================
-    const GRID_SIZE = 5;
-    const CELL_SIZE = 3.2;
+    const BLDG_GRID = 5;        // 5x5 ビル (0..4)
+    const INT_GRID = 4;         // 4x4 交差点 (0..3)
+    const BLOCK_PITCH = 4.0;    // ビル中心同士の間隔（広い道路を確保）
     const MAX_ROUNDS = 11;
-    const TRACE_LIFETIME = 4; // 痕跡が残るラウンド数
     const COL_LABELS = ['A', 'B', 'C', 'D', 'E'];
+    const HELI_COLORS = [0xef4444, 0x38bdf8, 0x22c55e]; // H1赤, H2青, H3緑
+    const HELI_NAMES = ['ヘリ1', 'ヘリ2', 'ヘリ3'];
 
     const isFirebaseConfigured = Boolean(
       firebaseConfig &&
@@ -739,50 +803,57 @@
     let revealUnsub = null;
     let secretUnsub = null;
     let requestUnsub = null;
+    let pendingSearchReq = null;
+    let lastProcessedReqId = null;
 
-    // App / Match State
     const appState = {
-      mode: 'lobby', // 'lobby' | 'online' | 'local'
+      mode: 'lobby',            // 'lobby' | 'online' | 'local'
       roomCode: null,
-      myRole: 'runner', // 'runner' | 'chaser'
+      myRole: 'runner',         // 'runner' | 'chaser'
       selectedRoleChoice: 'runner',
+      status: 'lobby',          // 'lobby' | 'waiting' | 'playing' | 'finished'
+      phase: 'setup_runner',    // 'setup_runner' | 'setup_chaser' | 'playing'
       round: 1,
-      turn: 'runner', // 'runner' | 'chaser' | 'resolving'
-      status: 'lobby', // 'lobby' | 'waiting' | 'playing' | 'finished'
+      turn: 'runner',           // 'runner' | 'chaser' | 'resolving'
       winner: null,
       winReason: '',
-      // Secret (Runner only or Local mode)
-      runnerPos: null, // { r, c }
-      secretTraces: {}, // key "r_c": { r, c, round }
+      // Secret (Runner only / Local)
+      runnerPos: null,          // { r, c }
+      secretTraces: {},         // "r_c": { r, c, round }
       // Public
-      chaserPos: null, // { r, c }
-      discoveredTraces: {}, // key "r_c": { r, c, round }
-      checkedEmpty: {}, // key "r_c": { r, c, round }
-      revealedRunnerPos: null, // { r, c }
+      helis: [],                // [{ ir, ic }, { ir, ic }, { ir, ic }]
+      setupHelis: [],           // Chaser's draft placements during setup_chaser
+      discoveredTraces: {},     // "r_c": { r, c, round }
+      checkedEmpty: {},         // "r_c": { r, c, round }
+      revealedRunnerPos: null,
+      revealedTraces: {},
       lastEventTs: 0,
-      // UI
-      selectedCell: null, // { r, c }
+      // UI selections
+      selectedHeliIdx: 0,
+      selectedBuilding: null,   // { r, c }
+      selectedIntersection: null, // { ir, ic }
       localActiveRole: 'runner',
       soundMuted: false,
       audioCtx: null,
-      isResolvingLocal: false
+      isResolvingLocal: false,
+      topViewMode: false
     };
 
-    // Helper Functions
-    const cellKey = (r, c) => `${r}_${c}`;
-    const coordLabel = (r, c) => `${COL_LABELS[c]}${r + 1}`;
-    const manhattan = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+    const bKey = (r, c) => `${r}_${c}`;
+    const iKey = (ir, ic) => `${ir}_${ic}`;
+    const bLabel = (r, c) => `${COL_LABELS[c]}${r + 1}`;
+    const iLabel = (ir, ic) => `交差点(${ir + 1}-${ic + 1})`;
+    const manhattanRC = (a, b) => Math.abs(a.r - b.r) + Math.abs(a.c - b.c);
+    const manhattanInt = (a, b) => Math.abs(a.ir - b.ir) + Math.abs(a.ic - b.ic);
 
     function randomRoomCode() {
       const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
       let out = '';
-      for (let i = 0; i < 6; i++) {
-        out += chars.charAt(Math.floor(Math.random() * chars.length));
-      }
+      for (let i = 0; i < 6; i++) out += chars.charAt(Math.floor(Math.random() * chars.length));
       return out;
     }
 
-    function showToast(msg, duration = 2200) {
+    function showToast(msg, duration = 2400) {
       const el = document.getElementById('toast');
       el.textContent = msg;
       el.classList.add('show');
@@ -813,7 +884,7 @@
     }
 
     // =========================================================================
-    // 3. Web Audio API 効果音エンジン
+    // 3. Web Audio API 効果音
     // =========================================================================
     function initAudio() {
       if (!appState.audioCtx) {
@@ -837,9 +908,7 @@
         const gain = ctx.createGain();
         osc.type = wave;
         osc.frequency.setValueAtTime(freq, now + delay);
-        if (endFreq !== freq) {
-          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + delay + dur);
-        }
+        if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + delay + dur);
         gain.gain.setValueAtTime(0.001, now + delay);
         gain.gain.linearRampToValueAtTime(vol, now + delay + 0.015);
         gain.gain.exponentialRampToValueAtTime(0.001, now + delay + dur);
@@ -850,108 +919,98 @@
       };
 
       switch (type) {
-        case 'click':
-          tone(680, 520, 0.07, 'triangle', 0.06);
-          break;
+        case 'click': tone(660, 520, 0.07, 'triangle', 0.06); break;
         case 'carMove':
-          tone(120, 210, 0.16, 'sawtooth', 0.04);
-          tone(180, 95, 0.22, 'triangle', 0.05, 0.14);
+          tone(130, 220, 0.14, 'sawtooth', 0.04);
+          tone(190, 95, 0.2, 'triangle', 0.05, 0.12);
           break;
         case 'heliMove':
-          for (let i = 0; i < 4; i++) {
-            tone(110, 75, 0.08, 'triangle', 0.045, i * 0.065);
-          }
+          for (let i = 0; i < 4; i++) tone(115, 75, 0.07, 'triangle', 0.045, i * 0.06);
           break;
-        case 'scan':
-          tone(920, 1280, 0.14, 'sine', 0.07);
-          tone(1280, 880, 0.22, 'sine', 0.05, 0.15);
+        case 'search':
+          tone(880, 1320, 0.13, 'sine', 0.07);
+          tone(1320, 760, 0.2, 'sine', 0.05, 0.13);
           break;
         case 'trace':
           tone(587, 587, 0.12, 'triangle', 0.09, 0);
           tone(880, 880, 0.24, 'triangle', 0.09, 0.12);
           break;
-        case 'empty':
-          tone(220, 140, 0.18, 'sine', 0.08);
-          break;
+        case 'empty': tone(220, 145, 0.18, 'sine', 0.07); break;
         case 'win':
-          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
-            tone(f, f, 0.25, 'triangle', 0.08, i * 0.09);
-          });
+          [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.08, i * 0.09));
           break;
         case 'lose':
-          [392, 349.23, 311.13, 261.63].forEach((f, i) => {
-            tone(f, f, 0.28, 'sawtooth', 0.05, i * 0.11);
-          });
+          [392, 349.23, 311.13, 261.63].forEach((f, i) => tone(f, f, 0.26, 'sawtooth', 0.05, i * 0.1));
           break;
       }
     }
 
     // =========================================================================
-    // 4. Three.js 3D シーン構築（完全プロシージャル）
+    // 4. Three.js 3D シーン構築（本家シティチェイス風の5×5ビル＋4×4交差点）
     // =========================================================================
     let scene, camera, renderer, raycaster;
-    const cellMeshes = []; // clickable base pads
-    const cellBorders = {}; // key -> Mesh
-    const traceMarkers = {}; // key -> Group
-    const emptyMarkers = {}; // key -> Mesh
-    let carGroup = null;
-    let heliGroup = null;
-    let mainRotor = null;
-    let tailRotor = null;
-    let strobeRed = null;
-    let strobeBlue = null;
-    let carHeadlightMat = null;
-    let carTaillightMat = null;
-    let carTargetPos = new THREE.Vector3();
-    let heliTargetPos = new THREE.Vector3(0, 4.4, 0);
-    let carFacingAngle = 0;
-    let heliFacingAngle = 0;
+    const interactiveMeshes = [];
+    const buildingRoofs = {};      // bKey -> highlight frame mesh
+    const buildingHeights = {};    // bKey -> height
+    const intersectionPads = {};   // iKey -> { disc, ring }
+    const traceMarkers = {};       // bKey -> Group
+    const emptyMarkers = {};       // bKey -> Mesh
 
-    // Camera orbit state
+    let carGroup = null;
+    let carTargetPos = new THREE.Vector3();
+    let carFacingAngle = 0;
+    let carTaillightMat = null;
+
+    // 3 Helicopters
+    const heliObjects = []; // [{ group, mainRotor, tailRotor, strobeA, strobeB, targetPos, facingAngle, selRing }]
+
     const camOrbit = {
-      theta: Math.PI * 0.24,
-      phi: 0.78,
-      radius: 21.5,
-      target: new THREE.Vector3(0, 0.2, 0.4)
+      theta: Math.PI * 0.22,
+      phi: 0.72,
+      radius: 26,
+      target: new THREE.Vector3(0, 0.3, 0.4)
     };
 
-    function createWindowTexture(hueShift = 0) {
+    function bldgToWorld(r, c) {
+      return {
+        x: (c - (BLDG_GRID - 1) / 2) * BLOCK_PITCH,
+        z: (r - (BLDG_GRID - 1) / 2) * BLOCK_PITCH
+      };
+    }
+
+    function intToWorld(ir, ic) {
+      return {
+        x: (ic - (INT_GRID - 1) / 2) * BLOCK_PITCH,
+        z: (ir - (INT_GRID - 1) / 2) * BLOCK_PITCH
+      };
+    }
+
+    function createBuildingTexture(baseColorHex, winLitHex) {
       const canvas = document.createElement('canvas');
       canvas.width = 128;
-      canvas.height = 256;
+      canvas.height = 192;
       const ctx = canvas.getContext('2d');
-      ctx.fillStyle = `hsl(${215 + hueShift}, 26%, 15%)`;
+      ctx.fillStyle = baseColorHex;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-      // Subtle horizontal concrete bands
+      // Floor ledges
       for (let y = 0; y < canvas.height; y += 32) {
-        ctx.fillStyle = 'rgba(255,255,255,0.04)';
+        ctx.fillStyle = 'rgba(255,255,255,0.12)';
         ctx.fillRect(0, y, canvas.width, 3);
       }
 
-      const cols = 6;
-      const rows = 14;
-      const padX = 8;
-      const padY = 10;
+      const cols = 4;
+      const rows = 8;
+      const padX = 10;
+      const padY = 9;
       const w = (canvas.width - padX * (cols + 1)) / cols;
       const h = (canvas.height - padY * (rows + 1)) / rows;
 
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
-          const rnd = Math.random();
-          if (rnd < 0.34) {
-            ctx.fillStyle = rnd < 0.2 ? '#fde68a' : '#7dd3fc';
-          } else if (rnd < 0.42) {
-            ctx.fillStyle = '#fda4af';
-          } else {
-            ctx.fillStyle = '#0f172a';
-          }
-          ctx.fillRect(
-            padX + c * (w + padX),
-            padY + r * (h + padY),
-            w,
-            h
-          );
+          const lit = ((r * 7 + c * 13) % 5) < 2;
+          ctx.fillStyle = lit ? winLitHex : '#1e293b';
+          ctx.fillRect(padX + c * (w + padX), padY + r * (h + padY), w, h);
         }
       }
 
@@ -961,14 +1020,82 @@
       return tex;
     }
 
-    function createLabelSprite(text, bgColor = 'rgba(15,23,42,0.78)', fgColor = '#e2e8f0', borderColor = 'rgba(148,163,184,0.4)') {
+    function createRoadBoardTexture() {
+      const size = 1024;
       const canvas = document.createElement('canvas');
-      canvas.width = 160;
-      canvas.height = 64;
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Base asphalt
+      ctx.fillStyle = '#252f3f';
+      ctx.fillRect(0, 0, size, size);
+
+      const boardWorld = BLDG_GRID * BLOCK_PITCH + 2.4; // 22.4
+      const toPx = (w) => ((w + boardWorld / 2) / boardWorld) * size;
+
+      // Draw crisp road lanes along the 4 horizontal & 4 vertical streets
+      ctx.strokeStyle = 'rgba(248, 250, 252, 0.55)';
+      ctx.lineWidth = 5;
+      ctx.setLineDash([18, 16]);
+
+      for (let i = 0; i < INT_GRID; i++) {
+        const pos = intToWorld(i, i);
+        const px = toPx(pos.x);
+        const pz = toPx(pos.z);
+
+        // Vertical street dashed center line
+        ctx.beginPath();
+        ctx.moveTo(px, 24);
+        ctx.lineTo(px, size - 24);
+        ctx.stroke();
+
+        // Horizontal street dashed center line
+        ctx.beginPath();
+        ctx.moveTo(24, pz);
+        ctx.lineTo(size - 24, pz);
+        ctx.stroke();
+      }
+      ctx.setLineDash([]);
+
+      // Draw crosswalk stripes around each of the 4x4 intersections
+      ctx.fillStyle = 'rgba(226, 232, 240, 0.65)';
+      for (let ir = 0; ir < INT_GRID; ir++) {
+        for (let ic = 0; ic < INT_GRID; ic++) {
+          const { x, z } = intToWorld(ir, ic);
+          const cx = toPx(x);
+          const cz = toPx(z);
+
+          // Darker intersection square
+          ctx.fillStyle = '#1e293b';
+          ctx.fillRect(cx - 28, cz - 28, 56, 56);
+
+          // Crosswalk bars (4 sides)
+          ctx.fillStyle = 'rgba(226, 232, 240, 0.55)';
+          for (let s = -18; s <= 18; s += 9) {
+            ctx.fillRect(cx + s - 2, cz - 38, 4, 10);
+            ctx.fillRect(cx + s - 2, cz + 28, 4, 10);
+            ctx.fillRect(cx - 38, cz + s - 2, 10, 4);
+            ctx.fillRect(cx + 28, cz + s - 2, 10, 4);
+          }
+        }
+      }
+
+      // Outer border frame (tabletop game board feel)
+      ctx.strokeStyle = '#64748b';
+      ctx.lineWidth = 14;
+      ctx.strokeRect(7, 7, size - 14, size - 14);
+
+      return new THREE.CanvasTexture(canvas);
+    }
+
+    function createLabelSprite(text, bgColor = 'rgba(15,23,42,0.86)', fgColor = '#f8fafc', borderColor = 'rgba(255,255,255,0.45)', fontSize = 34) {
+      const canvas = document.createElement('canvas');
+      canvas.width = 180;
+      canvas.height = 68;
       const ctx = canvas.getContext('2d');
       ctx.clearRect(0, 0, canvas.width, canvas.height);
 
-      // Rounded rect
       const x = 6, y = 6, w = canvas.width - 12, h = canvas.height - 12, rad = 16;
       ctx.beginPath();
       ctx.moveTo(x + rad, y);
@@ -988,79 +1115,48 @@
       ctx.stroke();
 
       ctx.fillStyle = fgColor;
-      ctx.font = 'bold 34px sans-serif';
+      ctx.font = `bold ${fontSize}px sans-serif`;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillText(text, canvas.width / 2, canvas.height / 2 + 2);
 
       const tex = new THREE.CanvasTexture(canvas);
       const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
-      const sprite = new THREE.Sprite(mat);
-      sprite.scale.set(1.4, 0.56, 1);
-      return sprite;
-    }
-
-    function cellToWorld(r, c) {
-      return {
-        x: (c - (GRID_SIZE - 1) / 2) * CELL_SIZE,
-        z: (r - (GRID_SIZE - 1) / 2) * CELL_SIZE
-      };
+      return new THREE.Sprite(mat);
     }
 
     function buildGetawayCar() {
       const group = new THREE.Group();
-
-      // Chassis
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: 0x06b6d4,
-        metalness: 0.65,
-        roughness: 0.25
-      });
-      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.28, 1.56), bodyMat);
+      const bodyMat = new THREE.MeshStandardMaterial({ color: 0x06b6d4, metalness: 0.55, roughness: 0.28 });
+      const chassis = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.3, 1.55), bodyMat);
       chassis.position.y = 0.28;
       chassis.castShadow = true;
       group.add(chassis);
 
-      // Cabin
-      const cabinMat = new THREE.MeshStandardMaterial({
-        color: 0x0f172a,
-        metalness: 0.9,
-        roughness: 0.1
-      });
-      const cabin = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.24, 0.78), cabinMat);
-      cabin.position.set(0, 0.5, -0.08);
+      const cabin = new THREE.Mesh(
+        new THREE.BoxGeometry(0.76, 0.25, 0.78),
+        new THREE.MeshStandardMaterial({ color: 0x0f172a, metalness: 0.85, roughness: 0.15 })
+      );
+      cabin.position.set(0, 0.52, -0.06);
       group.add(cabin);
 
-      // Spoiler
-      const spoiler = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.05, 0.18), bodyMat);
-      spoiler.position.set(0, 0.48, -0.68);
-      group.add(spoiler);
-
-      // Wheels
-      const wheelGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.14, 14);
+      const wheelGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.14, 12);
       wheelGeo.rotateZ(Math.PI / 2);
       const wheelMat = new THREE.MeshStandardMaterial({ color: 0x111827, roughness: 0.85 });
-      [
-        [-0.46, 0.16, 0.48],
-        [0.46, 0.16, 0.48],
-        [-0.46, 0.16, -0.48],
-        [0.46, 0.16, -0.48]
-      ].forEach(([wx, wy, wz]) => {
+      [[-0.47, 0.16, 0.46], [0.47, 0.16, 0.46], [-0.47, 0.16, -0.46], [0.47, 0.16, -0.46]].forEach(([wx, wy, wz]) => {
         const w = new THREE.Mesh(wheelGeo, wheelMat);
         w.position.set(wx, wy, wz);
         group.add(w);
       });
 
-      // Headlights
-      carHeadlightMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
-      const hlGeo = new THREE.BoxGeometry(0.22, 0.08, 0.05);
+      const hlGeo = new THREE.BoxGeometry(0.22, 0.08, 0.06);
+      const hlMat = new THREE.MeshBasicMaterial({ color: 0xfef08a });
       [-0.28, 0.28].forEach(hx => {
-        const hl = new THREE.Mesh(hlGeo, carHeadlightMat);
+        const hl = new THREE.Mesh(hlGeo, hlMat);
         hl.position.set(hx, 0.3, 0.79);
         group.add(hl);
       });
 
-      // Taillights
       carTaillightMat = new THREE.MeshBasicMaterial({ color: 0xf43f5e });
       [-0.28, 0.28].forEach(tx => {
         const tl = new THREE.Mesh(hlGeo, carTaillightMat);
@@ -1068,152 +1164,158 @@
         group.add(tl);
       });
 
-      // Glowing ring underneath
       const underRing = new THREE.Mesh(
-        new THREE.RingGeometry(0.75, 1.05, 32),
-        new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.8 })
+        new THREE.RingGeometry(0.85, 1.15, 28),
+        new THREE.MeshBasicMaterial({ color: 0x22d3ee, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
       );
       underRing.rotation.x = -Math.PI / 2;
-      underRing.position.y = 0.06;
+      underRing.position.y = 0.05;
       group.add(underRing);
-
-      // Local light
-      const carLight = new THREE.PointLight(0x22d3ee, 1.2, 4.2);
-      carLight.position.set(0, 0.8, 0);
-      group.add(carLight);
 
       return group;
     }
 
-    function buildPoliceHeli() {
+    function buildPoliceHeli(index) {
+      const accentHex = HELI_COLORS[index];
       const group = new THREE.Group();
 
-      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.6, roughness: 0.35 });
-      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf1f5f9, metalness: 0.3, roughness: 0.4 });
-      const glassMat = new THREE.MeshStandardMaterial({ color: 0x38bdf8, metalness: 0.85, roughness: 0.15, transparent: true, opacity: 0.85 });
+      const darkMat = new THREE.MeshStandardMaterial({ color: 0x1e293b, metalness: 0.5, roughness: 0.35 });
+      const whiteMat = new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.2, roughness: 0.35 });
+      const accentMat = new THREE.MeshStandardMaterial({ color: accentHex, metalness: 0.4, roughness: 0.3 });
+      const glassMat = new THREE.MeshStandardMaterial({ color: 0x7dd3fc, metalness: 0.8, roughness: 0.15, transparent: true, opacity: 0.88 });
 
-      // Main fuselage
-      const body = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.56, 1.55), darkMat);
-      body.position.set(0, 0, 0);
+      const body = new THREE.Mesh(new THREE.BoxGeometry(0.82, 0.52, 1.48), darkMat);
       body.castShadow = true;
+      body.userData = { type: 'heli', heliIdx: index };
       group.add(body);
+      interactiveMeshes.push(body);
 
-      // White stripe
-      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.14, 1.2), whiteMat);
-      stripe.position.set(0, -0.05, -0.05);
+      const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.16, 1.2), accentMat);
+      stripe.position.set(0, -0.04, -0.04);
       group.add(stripe);
 
-      // Nose glass
-      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.42, 16, 12), glassMat);
-      nose.scale.set(0.95, 0.65, 1.0);
-      nose.position.set(0, 0.02, 0.72);
+      const nose = new THREE.Mesh(new THREE.SphereGeometry(0.4, 14, 10), glassMat);
+      nose.scale.set(0.95, 0.65, 0.95);
+      nose.position.set(0, 0.02, 0.68);
       group.add(nose);
 
-      // Tail boom
-      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.22, 1.55), darkMat);
-      tail.position.set(0, 0.08, -1.45);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.2, 1.42), darkMat);
+      tail.position.set(0, 0.08, -1.35);
       group.add(tail);
 
-      // Tail fin
-      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.62, 0.38), whiteMat);
-      fin.position.set(0, 0.3, -2.12);
+      const fin = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.58, 0.35), accentMat);
+      fin.position.set(0, 0.28, -1.98);
       group.add(fin);
 
       // Skids
-      const skidGeo = new THREE.CylinderGeometry(0.04, 0.04, 1.65, 8);
+      const skidGeo = new THREE.CylinderGeometry(0.038, 0.038, 1.5, 8);
       skidGeo.rotateX(Math.PI / 2);
-      [-0.48, 0.48].forEach(sx => {
-        const skid = new THREE.Mesh(skidGeo, darkMat);
-        skid.position.set(sx, -0.5, 0.1);
+      [-0.44, 0.44].forEach(sx => {
+        const skid = new THREE.Mesh(skidGeo, whiteMat);
+        skid.position.set(sx, -0.45, 0.08);
         group.add(skid);
-        const leg1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.05), darkMat);
-        leg1.position.set(sx, -0.34, 0.45);
-        group.add(leg1);
-        const leg2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.28, 0.05), darkMat);
-        leg2.position.set(sx, -0.34, -0.32);
-        group.add(leg2);
       });
 
       // Main Rotor
-      mainRotor = new THREE.Group();
-      mainRotor.position.set(0, 0.44, 0);
-      const mast = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.24, 10), darkMat);
-      mast.position.y = -0.1;
-      mainRotor.add(mast);
+      const mainRotor = new THREE.Group();
+      mainRotor.position.set(0, 0.42, 0);
       const bladeMat = new THREE.MeshBasicMaterial({ color: 0xe2e8f0 });
-      const b1 = new THREE.Mesh(new THREE.BoxGeometry(2.85, 0.03, 0.16), bladeMat);
-      const b2 = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.03, 2.85), bladeMat);
-      mainRotor.add(b1, b2);
+      mainRotor.add(
+        new THREE.Mesh(new THREE.BoxGeometry(2.65, 0.03, 0.15), bladeMat),
+        new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.03, 2.65), bladeMat)
+      );
       group.add(mainRotor);
 
       // Tail Rotor
-      tailRotor = new THREE.Group();
-      tailRotor.position.set(0.12, 0.34, -2.14);
-      const tb1 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.65, 0.08), bladeMat);
-      const tb2 = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.65), bladeMat);
-      tailRotor.add(tb1, tb2);
+      const tailRotor = new THREE.Group();
+      tailRotor.position.set(0.11, 0.32, -2.0);
+      tailRotor.add(
+        new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.6, 0.07), bladeMat),
+        new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.07, 0.6), bladeMat)
+      );
       group.add(tailRotor);
 
-      // Police Strobe Lights
-      strobeRed = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
-      strobeRed.position.set(-0.22, 0.32, 0.38);
-      strobeBlue = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 10), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
-      strobeBlue.position.set(0.22, 0.32, 0.38);
-      group.add(strobeRed, strobeBlue);
+      // Strobe lights
+      const strobeA = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0xf43f5e }));
+      strobeA.position.set(-0.2, 0.3, 0.34);
+      const strobeB = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 8), new THREE.MeshBasicMaterial({ color: 0x38bdf8 }));
+      strobeB.position.set(0.2, 0.3, 0.34);
+      group.add(strobeA, strobeB);
 
-      // Downward Searchlight Cone
-      const coneGeo = new THREE.ConeGeometry(1.5, 4.4, 24, 1, true);
-      const coneMat = new THREE.MeshBasicMaterial({
-        color: 0xfef9c3,
-        transparent: true,
-        opacity: 0.13,
-        side: THREE.DoubleSide,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending
-      });
-      const cone = new THREE.Mesh(coneGeo, coneMat);
-      cone.position.set(0, -2.35, 0.1);
+      // Searchlight cone pointing straight down to the intersection
+      const cone = new THREE.Mesh(
+        new THREE.ConeGeometry(1.15, 3.8, 20, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0xfef9c3,
+          transparent: true,
+          opacity: 0.12,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending
+        })
+      );
+      cone.position.set(0, -2.05, 0);
       group.add(cone);
 
-      const spotPt = new THREE.PointLight(0xfef9c3, 1.3, 6.5);
-      spotPt.position.set(0, -3.5, 0.1);
-      group.add(spotPt);
+      // Selection ring around heli
+      const selRing = new THREE.Mesh(
+        new THREE.RingGeometry(1.42, 1.66, 32),
+        new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })
+      );
+      selRing.rotation.x = -Math.PI / 2;
+      selRing.position.set(0, -0.4, 0);
+      selRing.visible = false;
+      group.add(selRing);
 
-      return group;
+      // Number badge floating above heli
+      const hexStr = '#' + accentHex.toString(16).padStart(6, '0');
+      const badge = createLabelSprite(`H${index + 1}`, 'rgba(15,23,42,0.9)', '#ffffff', hexStr, 38);
+      badge.scale.set(1.05, 0.42, 1);
+      badge.position.set(0, 1.15, 0);
+      group.add(badge);
+
+      group.visible = false;
+      scene.add(group);
+
+      return {
+        group,
+        mainRotor,
+        tailRotor,
+        strobeA,
+        strobeB,
+        selRing,
+        targetPos: new THREE.Vector3(0, 3.9, 0),
+        facingAngle: 0
+      };
     }
 
-    function createTraceMarker(roundNum) {
+    function createTraceMarker(roundNum, roofY) {
       const group = new THREE.Group();
       const oct = new THREE.Mesh(
-        new THREE.OctahedronGeometry(0.36, 0),
+        new THREE.OctahedronGeometry(0.42, 0),
         new THREE.MeshStandardMaterial({
           color: 0xf59e0b,
           emissive: 0xd97706,
-          emissiveIntensity: 0.85,
-          roughness: 0.2,
-          metalness: 0.4
+          emissiveIntensity: 0.9,
+          roughness: 0.2
         })
       );
-      oct.position.y = 1.65;
+      oct.position.y = roofY + 1.05;
       oct.name = 'diamond';
       group.add(oct);
 
       const ring = new THREE.Mesh(
-        new THREE.RingGeometry(0.75, 1.02, 28),
-        new THREE.MeshBasicMaterial({
-          color: 0xf59e0b,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.78
-        })
+        new THREE.RingGeometry(0.85, 1.15, 28),
+        new THREE.MeshBasicMaterial({ color: 0xf59e0b, side: THREE.DoubleSide, transparent: true, opacity: 0.88 })
       );
       ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.08;
+      ring.position.y = roofY + 0.08;
       ring.name = 'ring';
       group.add(ring);
 
-      const badge = createLabelSprite(`痕跡 R${roundNum}`, 'rgba(120,53,15,0.9)', '#fef3c7', '#f59e0b');
-      badge.position.set(0, 2.38, 0);
+      const badge = createLabelSprite(`痕跡 R${roundNum}`, 'rgba(120,53,15,0.94)', '#fef3c7', '#f59e0b', 32);
+      badge.scale.set(1.65, 0.62, 1);
+      badge.position.set(0, roofY + 1.85, 0);
       group.add(badge);
 
       return group;
@@ -1222,10 +1324,10 @@
     function init3D() {
       const container = document.getElementById('canvas-container');
       scene = new THREE.Scene();
-      scene.background = new THREE.Color(0x090e1a);
-      scene.fog = new THREE.FogExp2(0x090e1a, 0.022);
+      scene.background = new THREE.Color(0x162033);
+      scene.fog = new THREE.FogExp2(0x162033, 0.012);
 
-      camera = new THREE.PerspectiveCamera(48, container.clientWidth / container.clientHeight, 0.5, 100);
+      camera = new THREE.PerspectiveCamera(45, container.clientWidth / container.clientHeight, 0.5, 120);
       updateCameraFromOrbit();
 
       renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
@@ -1237,151 +1339,160 @@
 
       raycaster = new THREE.Raycaster();
 
-      // Lights
-      const hemi = new THREE.HemisphereLight(0x60a5fa, 0x0f172a, 0.65);
+      // Bright, crisp board-game lighting (no muddy dark shadows)
+      const hemi = new THREE.HemisphereLight(0xe0f2fe, 0x334155, 1.05);
       scene.add(hemi);
 
-      const dirLight = new THREE.DirectionalLight(0xbae6fd, 0.9);
-      dirLight.position.set(12, 22, 14);
+      const dirLight = new THREE.DirectionalLight(0xffffff, 1.05);
+      dirLight.position.set(14, 28, 16);
       dirLight.castShadow = true;
       dirLight.shadow.mapSize.set(1024, 1024);
-      dirLight.shadow.camera.near = 2;
-      dirLight.shadow.camera.far = 50;
-      const d = 12;
+      const d = 14;
       dirLight.shadow.camera.left = -d;
       dirLight.shadow.camera.right = d;
       dirLight.shadow.camera.top = d;
       dirLight.shadow.camera.bottom = -d;
       scene.add(dirLight);
 
-      const rimLight = new THREE.DirectionalLight(0xf43f5e, 0.35);
-      rimLight.position.set(-14, 10, -14);
-      scene.add(rimLight);
+      const fillLight = new THREE.DirectionalLight(0x93c5fd, 0.45);
+      fillLight.position.set(-14, 14, -12);
+      scene.add(fillLight);
 
-      // Asphalt Ground Plane
-      const groundSize = GRID_SIZE * CELL_SIZE + 14;
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(groundSize, groundSize),
-        new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.9, metalness: 0.1 })
+      // Tabletop Road Board
+      const boardWorld = BLDG_GRID * BLOCK_PITCH + 2.4;
+      const boardBase = new THREE.Mesh(
+        new THREE.BoxGeometry(boardWorld, 0.4, boardWorld),
+        [
+          new THREE.MeshStandardMaterial({ color: 0x334155 }),
+          new THREE.MeshStandardMaterial({ color: 0x334155 }),
+          new THREE.MeshStandardMaterial({ map: createRoadBoardTexture(), roughness: 0.85, metalness: 0.05 }),
+          new THREE.MeshStandardMaterial({ color: 0x1e293b }),
+          new THREE.MeshStandardMaterial({ color: 0x334155 }),
+          new THREE.MeshStandardMaterial({ color: 0x334155 })
+        ]
       );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = -0.02;
-      ground.receiveShadow = true;
-      scene.add(ground);
+      boardBase.position.y = -0.2;
+      boardBase.receiveShadow = true;
+      scene.add(boardBase);
 
-      // Glowing grid lines between blocks
-      const gridHelper = new THREE.GridHelper(GRID_SIZE * CELL_SIZE, GRID_SIZE, 0x334155, 0x1e293b);
-      gridHelper.position.y = 0.01;
-      scene.add(gridHelper);
-
-      // Shared building textures
-      const texPalette = [
-        createWindowTexture(0),
-        createWindowTexture(18),
-        createWindowTexture(-16),
-        createWindowTexture(35)
+      // Building Color Palette (distinct tabletop City Chase colors!)
+      const bldgTexPalette = [
+        { wall: createBuildingTexture('#475569', '#fef08a'), roof: 0x94a3b8 },
+        { wall: createBuildingTexture('#3b526b', '#bae6fd'), roof: 0x7da0c4 },
+        { wall: createBuildingTexture('#5b4d63', '#fde68a'), roof: 0x9e8ca8 },
+        { wall: createBuildingTexture('#3d5a58', '#a7f3d0'), roof: 0x73a8a3 },
+        { wall: createBuildingTexture('#66514b', '#fed7aa'), roof: 0xb08f84 }
       ];
 
-      // Build 5x5 City Blocks
-      const padGeo = new THREE.BoxGeometry(CELL_SIZE - 0.35, 0.08, CELL_SIZE - 0.35);
-      const borderGeo = new THREE.BoxGeometry(CELL_SIZE - 0.16, 0.04, CELL_SIZE - 0.16);
-
-      // Deterministic pseudo-random heights so both players see the exact same city skyline
+      // Deterministic varied heights (low enough that streets stay clearly visible!)
       const seedHeights = [
-        [1.9, 2.7, 1.5, 3.2, 2.1],
-        [2.5, 1.3, 3.6, 2.2, 2.8],
-        [1.7, 3.0, 2.4, 1.4, 3.1],
-        [2.9, 2.0, 1.8, 3.4, 1.6],
-        [1.6, 2.6, 3.1, 2.0, 2.3]
+        [1.4, 2.0, 1.3, 2.2, 1.6],
+        [1.9, 1.2, 2.4, 1.5, 1.8],
+        [1.3, 2.1, 1.7, 1.2, 2.2],
+        [2.0, 1.4, 1.5, 2.3, 1.3],
+        [1.5, 1.8, 2.1, 1.4, 1.7]
       ];
 
-      for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-          const { x, z } = cellToWorld(r, c);
-          const key = cellKey(r, c);
+      const sidewalkGeo = new THREE.BoxGeometry(2.65, 0.1, 2.65);
+      const sidewalkMat = new THREE.MeshStandardMaterial({ color: 0x94a3b8, roughness: 0.9 });
 
-          // Highlight border plate underneath
-          const borderMat = new THREE.MeshBasicMaterial({
-            color: 0x334155,
-            transparent: true,
-            opacity: 0.35
-          });
-          const borderMesh = new THREE.Mesh(borderGeo, borderMat);
-          borderMesh.position.set(x, 0.01, z);
-          scene.add(borderMesh);
-          cellBorders[key] = borderMesh;
-
-          // Clickable pad
-          const padMat = new THREE.MeshStandardMaterial({
-            color: 0x1e293b,
-            roughness: 0.78,
-            metalness: 0.15
-          });
-          const pad = new THREE.Mesh(padGeo, padMat);
-          pad.position.set(x, 0.02, z);
-          pad.receiveShadow = true;
-          pad.userData = { r, c, isCell: true };
-          scene.add(pad);
-          cellMeshes.push(pad);
-
-          // Corner building inside the block (keeps center-front clear for car/markers!)
+      // Build 5x5 City Blocks (Buildings)
+      for (let r = 0; r < BLDG_GRID; r++) {
+        for (let c = 0; c < BLDG_GRID; c++) {
+          const { x, z } = bldgToWorld(r, c);
+          const k = bKey(r, c);
           const h = seedHeights[r][c];
-          const bMat = new THREE.MeshStandardMaterial({
-            map: texPalette[(r * 3 + c) % texPalette.length],
-            roughness: 0.5,
-            metalness: 0.3
-          });
-          const bW = 1.15;
-          const bD = 1.15;
-          const bldg = new THREE.Mesh(new THREE.BoxGeometry(bW, h, bD), bMat);
-          bldg.position.set(x - 0.65, h / 2 + 0.05, z - 0.65);
+          buildingHeights[k] = h + 0.1;
+
+          // Sidewalk curb
+          const curb = new THREE.Mesh(sidewalkGeo, sidewalkMat);
+          curb.position.set(x, 0.05, z);
+          curb.receiveShadow = true;
+          curb.userData = { type: 'building', r, c };
+          scene.add(curb);
+          interactiveMeshes.push(curb);
+
+          // Main Building Block
+          const style = bldgTexPalette[(r * 2 + c * 3) % bldgTexPalette.length];
+          const wallMat = new THREE.MeshStandardMaterial({ map: style.wall, roughness: 0.6, metalness: 0.15 });
+          const roofMat = new THREE.MeshStandardMaterial({ color: style.roof, roughness: 0.7 });
+          const bldg = new THREE.Mesh(
+            new THREE.BoxGeometry(2.2, h, 2.2),
+            [wallMat, wallMat, roofMat, roofMat, wallMat, wallMat]
+          );
+          bldg.position.set(x, 0.1 + h / 2, z);
           bldg.castShadow = true;
           bldg.receiveShadow = true;
-          bldg.userData = { r, c, isCell: true };
+          bldg.userData = { type: 'building', r, c };
           scene.add(bldg);
-          cellMeshes.push(bldg);
+          interactiveMeshes.push(bldg);
 
-          // Secondary mini tower
-          const h2 = Math.max(0.75, h * 0.58);
-          const bldg2 = new THREE.Mesh(new THREE.BoxGeometry(0.72, h2, 0.72), bMat);
-          bldg2.position.set(x + 0.8, h2 / 2 + 0.05, z - 0.8);
-          bldg2.castShadow = true;
-          bldg2.userData = { r, c, isCell: true };
-          scene.add(bldg2);
-          cellMeshes.push(bldg2);
+          // Small rooftop detail (AC unit / penthouse)
+          const unit = new THREE.Mesh(
+            new THREE.BoxGeometry(0.65, 0.22, 0.55),
+            new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.7 })
+          );
+          unit.position.set(x - 0.55, 0.1 + h + 0.11, z - 0.55);
+          scene.add(unit);
 
-          // Rooftop red warning beacon on tall buildings
-          if (h > 2.9) {
-            const beacon = new THREE.Mesh(
-              new THREE.SphereGeometry(0.08, 8, 8),
-              new THREE.MeshBasicMaterial({ color: 0xf43f5e })
-            );
-            beacon.position.set(x - 0.65, h + 0.35, z - 0.65);
-            const pole = new THREE.Mesh(
-              new THREE.CylinderGeometry(0.02, 0.02, 0.3, 6),
-              new THREE.MeshBasicMaterial({ color: 0x94a3b8 })
-            );
-            pole.position.set(x - 0.65, h + 0.18, z - 0.65);
-            scene.add(pole, beacon);
-          }
+          // Rooftop Highlight Pad (for selection / valid move / searchable)
+          const roofPad = new THREE.Mesh(
+            new THREE.PlaneGeometry(2.35, 2.35),
+            new THREE.MeshBasicMaterial({ color: 0x06b6d4, transparent: true, opacity: 0.0, side: THREE.DoubleSide })
+          );
+          roofPad.rotation.x = -Math.PI / 2;
+          roofPad.position.set(x, 0.1 + h + 0.03, z);
+          roofPad.userData = { type: 'building', r, c };
+          scene.add(roofPad);
+          buildingRoofs[k] = roofPad;
+          interactiveMeshes.push(roofPad);
 
-          // Coordinate label on the front corner of each block
-          const lbl = createLabelSprite(coordLabel(r, c), 'rgba(15,23,42,0.72)', '#cbd5e1', 'rgba(148,163,184,0.35)');
-          lbl.position.set(x + 0.85, 0.25, z + 0.92);
-          lbl.scale.set(0.82, 0.33, 1);
+          // Crisp Coordinate Label on Roof Corner
+          const lbl = createLabelSprite(bLabel(r, c), 'rgba(15,23,42,0.78)', '#f1f5f9', 'rgba(203,213,225,0.45)', 36);
+          lbl.scale.set(0.95, 0.36, 1);
+          lbl.position.set(x + 0.65, 0.1 + h + 0.28, z + 0.65);
           scene.add(lbl);
         }
       }
 
-      // Build Vehicles
+      // Build 4x4 Street Intersections (Helicopter Nodes!)
+      for (let ir = 0; ir < INT_GRID; ir++) {
+        for (let ic = 0; ic < INT_GRID; ic++) {
+          const { x, z } = intToWorld(ir, ic);
+          const k = iKey(ir, ic);
+
+          // Clickable intersection disc
+          const disc = new THREE.Mesh(
+            new THREE.CylinderGeometry(0.68, 0.68, 0.06, 24),
+            new THREE.MeshBasicMaterial({ color: 0x475569, transparent: true, opacity: 0.65 })
+          );
+          disc.position.set(x, 0.04, z);
+          disc.userData = { type: 'intersection', ir, ic };
+          scene.add(disc);
+          interactiveMeshes.push(disc);
+
+          // Outer glow ring
+          const ring = new THREE.Mesh(
+            new THREE.RingGeometry(0.68, 0.88, 28),
+            new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide, transparent: true, opacity: 0.6 })
+          );
+          ring.rotation.x = -Math.PI / 2;
+          ring.position.set(x, 0.08, z);
+          scene.add(ring);
+
+          intersectionPads[k] = { disc, ring };
+        }
+      }
+
+      // Getaway Car (sits on top of Runner's hidden building for unmistakable visibility!)
       carGroup = buildGetawayCar();
       carGroup.visible = false;
       scene.add(carGroup);
 
-      heliGroup = buildPoliceHeli();
-      heliGroup.position.set(0, 4.4, 0);
-      heliGroup.visible = false;
-      scene.add(heliGroup);
+      // 3 Police Helicopters
+      for (let i = 0; i < 3; i++) {
+        heliObjects.push(buildPoliceHeli(i));
+      }
 
       setupControls();
       window.addEventListener('resize', onResize);
@@ -1397,9 +1508,22 @@
     }
 
     function resetCamera() {
-      camOrbit.theta = Math.PI * 0.24;
-      camOrbit.phi = 0.78;
-      camOrbit.radius = window.innerWidth < 600 ? 25.5 : 21.0;
+      appState.topViewMode = false;
+      camOrbit.theta = Math.PI * 0.2;
+      camOrbit.phi = 0.68;
+      camOrbit.radius = window.innerWidth < 600 ? 31 : 25.5;
+      updateCameraFromOrbit();
+    }
+
+    function toggleTopView() {
+      appState.topViewMode = !appState.topViewMode;
+      if (appState.topViewMode) {
+        camOrbit.theta = 0;
+        camOrbit.phi = 0.08; // Nearly straight top-down board view!
+        camOrbit.radius = window.innerWidth < 600 ? 34 : 28;
+      } else {
+        resetCamera();
+      }
       updateCameraFromOrbit();
     }
 
@@ -1411,16 +1535,13 @@
       renderer.setSize(container.clientWidth, container.clientHeight);
     }
 
-    // Touch / Mouse Orbit + Tap Raycasting
     function setupControls() {
       const dom = renderer.domElement;
       let isDragging = false;
-      let startX = 0, startY = 0;
-      let lastX = 0, lastY = 0;
-      let movedDist = 0;
+      let startX = 0, startY = 0, lastX = 0, lastY = 0, movedDist = 0;
       let lastPinchDist = null;
 
-      const pickCellAt = (clientX, clientY) => {
+      const pickAt = (clientX, clientY) => {
         if (appState.status !== 'playing') return;
         const rect = dom.getBoundingClientRect();
         const ndc = new THREE.Vector2(
@@ -1428,14 +1549,30 @@
           -((clientY - rect.top) / rect.height) * 2 + 1
         );
         raycaster.setFromCamera(ndc, camera);
-        const hits = raycaster.intersectObjects(cellMeshes, false);
-        if (hits.length > 0) {
-          const { r, c } = hits[0].object.userData;
-          onCellTapped(r, c);
+        const hits = raycaster.intersectObjects(interactiveMeshes, false);
+        if (hits.length === 0) return;
+
+        // Prefer heli or intersection when Chaser taps near an intersection
+        const viewRole = getActiveRoleView();
+        if (viewRole === 'chaser') {
+          const heliHit = hits.find(h => h.object.userData.type === 'heli' && h.object.parent.visible);
+          if (heliHit && appState.phase === 'playing') {
+            selectHeli(heliHit.object.userData.heliIdx);
+            return;
+          }
+          const intHit = hits.find(h => h.object.userData.type === 'intersection');
+          if (intHit) {
+            onIntersectionTapped(intHit.object.userData.ir, intHit.object.userData.ic);
+            return;
+          }
+        }
+
+        const bHit = hits.find(h => h.object.userData.type === 'building');
+        if (bHit) {
+          onBuildingTapped(bHit.object.userData.r, bHit.object.userData.c);
         }
       };
 
-      // Pointer / Mouse
       dom.addEventListener('pointerdown', (e) => {
         if (e.pointerType === 'touch') return;
         isDragging = true;
@@ -1451,25 +1588,21 @@
         lastX = e.clientX;
         lastY = e.clientY;
         camOrbit.theta -= dx * 0.008;
-        camOrbit.phi = Math.max(0.28, Math.min(1.22, camOrbit.phi - dy * 0.007));
+        camOrbit.phi = Math.max(0.08, Math.min(1.2, camOrbit.phi - dy * 0.007));
         updateCameraFromOrbit();
       });
       window.addEventListener('pointerup', (e) => {
         if (e.pointerType === 'touch') return;
-        if (isDragging && movedDist < 10) {
-          pickCellAt(e.clientX, e.clientY);
-        }
+        if (isDragging && movedDist < 10) pickAt(e.clientX, e.clientY);
         isDragging = false;
       });
 
-      // Wheel Zoom
       dom.addEventListener('wheel', (e) => {
         e.preventDefault();
-        camOrbit.radius = Math.max(10, Math.min(34, camOrbit.radius + e.deltaY * 0.015));
+        camOrbit.radius = Math.max(12, Math.min(44, camOrbit.radius + e.deltaY * 0.02));
         updateCameraFromOrbit();
       }, { passive: false });
 
-      // Touch Orbit & Pinch
       dom.addEventListener('touchstart', (e) => {
         if (e.touches.length === 1) {
           isDragging = true;
@@ -1494,7 +1627,7 @@
           lastX = e.touches[0].clientX;
           lastY = e.touches[0].clientY;
           camOrbit.theta -= dx * 0.009;
-          camOrbit.phi = Math.max(0.28, Math.min(1.22, camOrbit.phi - dy * 0.007));
+          camOrbit.phi = Math.max(0.08, Math.min(1.2, camOrbit.phi - dy * 0.007));
           updateCameraFromOrbit();
         } else if (e.touches.length === 2) {
           const dist = Math.hypot(
@@ -1502,8 +1635,7 @@
             e.touches[0].clientY - e.touches[1].clientY
           );
           if (lastPinchDist !== null) {
-            const delta = lastPinchDist - dist;
-            camOrbit.radius = Math.max(10, Math.min(34, camOrbit.radius + delta * 0.04));
+            camOrbit.radius = Math.max(12, Math.min(44, camOrbit.radius + (lastPinchDist - dist) * 0.05));
             updateCameraFromOrbit();
           }
           lastPinchDist = dist;
@@ -1512,61 +1644,43 @@
 
       dom.addEventListener('touchend', (e) => {
         if (e.touches.length === 0) {
-          if (isDragging && movedDist < 12) {
-            pickCellAt(startX, startY);
-          }
+          if (isDragging && movedDist < 12) pickAt(startX, startY);
           isDragging = false;
           lastPinchDist = null;
         }
       }, { passive: true });
     }
 
-    // Animation Loop
-    let clock = new THREE.Clock();
+    const clock = new THREE.Clock();
     function animate() {
       requestAnimationFrame(animate);
       const t = clock.getElapsedTime();
 
-      if (mainRotor) mainRotor.rotation.y += 0.55;
-      if (tailRotor) tailRotor.rotation.x += 0.65;
-
-      // Police strobe blink
-      if (strobeRed && strobeBlue) {
-        const flash = Math.floor(t * 7) % 2 === 0;
-        strobeRed.visible = flash;
-        strobeBlue.visible = !flash;
-      }
-
-      // Car smooth movement
       if (carGroup && carGroup.visible) {
-        carGroup.position.lerp(carTargetPos, 0.14);
-        carGroup.position.y = Math.sin(t * 4) * 0.015;
+        carGroup.position.lerp(carTargetPos, 0.16);
         carGroup.rotation.y = carFacingAngle;
         if (carTaillightMat) {
-          const pulse = 0.6 + Math.sin(t * 6) * 0.4;
-          carTaillightMat.color.setRGB(pulse, 0.15, 0.25);
+          const p = 0.65 + Math.sin(t * 6) * 0.35;
+          carTaillightMat.color.setRGB(p, 0.15, 0.25);
         }
       }
 
-      // Helicopter smooth hover & glide
-      if (heliGroup && heliGroup.visible) {
-        heliGroup.position.x += (heliTargetPos.x - heliGroup.position.x) * 0.11;
-        heliGroup.position.z += (heliTargetPos.z - heliGroup.position.z) * 0.11;
-        heliGroup.position.y = 4.2 + Math.sin(t * 2.5) * 0.14;
-        heliGroup.rotation.y = heliFacingAngle;
-        // Slight bank when moving
-        const vx = heliTargetPos.x - heliGroup.position.x;
-        const vz = heliTargetPos.z - heliGroup.position.z;
-        heliGroup.rotation.x = THREE.MathUtils.clamp(Math.hypot(vx, vz) * 0.05, 0, 0.22);
-      }
+      heliObjects.forEach((h, i) => {
+        if (!h.group.visible) return;
+        h.mainRotor.rotation.y += 0.55;
+        h.tailRotor.rotation.x += 0.65;
+        const flash = Math.floor(t * 7 + i) % 2 === 0;
+        h.strobeA.visible = flash;
+        h.strobeB.visible = !flash;
+        h.group.position.x += (h.targetPos.x - h.group.position.x) * 0.14;
+        h.group.position.z += (h.targetPos.z - h.group.position.z) * 0.14;
+        h.group.position.y = 3.9 + Math.sin(t * 2.6 + i * 1.4) * 0.12;
+        h.group.rotation.y = h.facingAngle;
+      });
 
-      // Floating trace markers
       Object.values(traceMarkers).forEach((grp, idx) => {
         const d = grp.getObjectByName('diamond');
-        if (d) {
-          d.rotation.y = t * 1.8 + idx;
-          d.position.y = 1.65 + Math.sin(t * 3 + idx) * 0.16;
-        }
+        if (d) d.rotation.y = t * 2 + idx;
         const r = grp.getObjectByName('ring');
         if (r) {
           const s = 0.92 + Math.sin(t * 4 + idx) * 0.1;
@@ -1578,7 +1692,7 @@
     }
 
     // =========================================================================
-    // 5. ボード状態と3Dハイライト更新
+    // 5. ルール判定・3Dハイライト・HUD更新
     // =========================================================================
     function getActiveRoleView() {
       return appState.mode === 'local' ? appState.localActiveRole : appState.myRole;
@@ -1590,26 +1704,117 @@
       return appState.turn === appState.myRole;
     }
 
-    function isValidRunnerMove(r, c) {
-      if (!appState.runnerPos || appState.round === 1) return true;
-      return manhattan(appState.runnerPos, { r, c }) === 1;
+    function isValidRunnerBuilding(r, c) {
+      if (appState.phase === 'setup_runner') return true;
+      if (!appState.runnerPos) return true;
+      return manhattanRC(appState.runnerPos, { r, c }) === 1;
     }
 
-    function isValidChaserTarget(r, c) {
-      if (!appState.chaserPos) return true;
-      return manhattan(appState.chaserPos, { r, c }) <= 2;
+    function isIntersectionOccupied(ir, ic, list = appState.helis) {
+      return list.some(h => h && h.ir === ir && h.ic === ic);
+    }
+
+    function isValidHeliMove(heliIdx, ir, ic) {
+      const h = appState.helis[heliIdx];
+      if (!h) return false;
+      if (manhattanInt(h, { ir, ic }) !== 1) return false;
+      return !isIntersectionOccupied(ir, ic, appState.helis);
+    }
+
+    function isSurroundingBuilding(heliIdx, r, c) {
+      const h = appState.helis[heliIdx];
+      if (!h) return false;
+      return (r === h.ir || r === h.ir + 1) && (c === h.ic || c === h.ic + 1);
+    }
+
+    function selectHeli(idx) {
+      playSFX('click');
+      appState.selectedHeliIdx = idx;
+      appState.selectedBuilding = null;
+      appState.selectedIntersection = null;
+      updateHUD();
+    }
+
+    function onBuildingTapped(r, c) {
+      if (!isMyTurn()) return;
+      const viewRole = getActiveRoleView();
+
+      if (viewRole === 'runner' && (appState.phase === 'setup_runner' || appState.phase === 'playing')) {
+        if (!isValidRunnerBuilding(r, c)) {
+          showToast('上下左右に隣接するビルだけ移動できます');
+          return;
+        }
+        playSFX('click');
+        appState.selectedBuilding = { r, c };
+        updateHUD();
+        return;
+      }
+
+      if (viewRole === 'chaser' && appState.phase === 'playing') {
+        if (!isSurroundingBuilding(appState.selectedHeliIdx, r, c)) {
+          showToast(`${HELI_NAMES[appState.selectedHeliIdx]}の周囲4棟のビルだけ探索できます`);
+          return;
+        }
+        playSFX('click');
+        appState.selectedBuilding = { r, c };
+        appState.selectedIntersection = null;
+        updateHUD();
+      }
+    }
+
+    function onIntersectionTapped(ir, ic) {
+      if (!isMyTurn()) return;
+      const viewRole = getActiveRoleView();
+      if (viewRole !== 'chaser') return;
+
+      // Setup phase: toggle up to 3 helicopters on 4x4 intersections
+      if (appState.phase === 'setup_chaser') {
+        const idx = appState.setupHelis.findIndex(h => h.ir === ir && h.ic === ic);
+        if (idx >= 0) {
+          playSFX('click');
+          appState.setupHelis.splice(idx, 1);
+          updateHUD();
+          return;
+        }
+        if (appState.setupHelis.length >= 3) {
+          showToast('すでに3機選択済みです（外すには同じ交差点をタップ）');
+          return;
+        }
+        playSFX('click');
+        appState.setupHelis.push({ ir, ic });
+        updateHUD();
+        return;
+      }
+
+      // Playing phase: tapping another helicopter's intersection selects that heli!
+      if (appState.phase === 'playing') {
+        const existingIdx = appState.helis.findIndex(h => h && h.ir === ir && h.ic === ic);
+        if (existingIdx >= 0) {
+          selectHeli(existingIdx);
+          return;
+        }
+        if (!isValidHeliMove(appState.selectedHeliIdx, ir, ic)) {
+          showToast(`${HELI_NAMES[appState.selectedHeliIdx]}から隣接する空の交差点のみ移動できます`);
+          return;
+        }
+        playSFX('click');
+        appState.selectedIntersection = { ir, ic };
+        appState.selectedBuilding = null;
+        updateHUD();
+      }
     }
 
     function sync3DVisuals() {
       const viewRole = getActiveRoleView();
 
-      // Car visibility: visible to Runner, OR when game is finished (revealed)
+      // 1. Getaway Car visibility
       const showCar = (appState.status === 'finished' && appState.revealedRunnerPos) ||
                       (viewRole === 'runner' && appState.runnerPos);
       if (showCar) {
         const pos = appState.status === 'finished' ? appState.revealedRunnerPos : appState.runnerPos;
-        const w = cellToWorld(pos.r, pos.c);
-        carTargetPos.set(w.x + 0.35, 0, w.z + 0.35);
+        const w = bldgToWorld(pos.r, pos.c);
+        const roofY = buildingHeights[bKey(pos.r, pos.c)] || 1.8;
+        carTargetPos.set(w.x, roofY + 0.02, w.z);
         if (!carGroup.visible) {
           carGroup.position.copy(carTargetPos);
           carGroup.visible = true;
@@ -1618,95 +1823,122 @@
         carGroup.visible = false;
       }
 
-      // Heli visibility
-      if (appState.chaserPos) {
-        const w = cellToWorld(appState.chaserPos.r, appState.chaserPos.c);
-        heliTargetPos.set(w.x, 4.2, w.z);
-        if (!heliGroup.visible) {
-          heliGroup.position.set(w.x, 4.2, w.z);
-          heliGroup.visible = true;
-        }
-      } else {
-        heliGroup.visible = false;
-      }
-
-      // Clear & sync trace markers
-      const visibleTraces = {};
-      // Public discovered traces
-      Object.entries(appState.discoveredTraces || {}).forEach(([k, v]) => {
-        visibleTraces[k] = v;
-      });
-      // Runner can also see their own active traces
-      if (viewRole === 'runner' || appState.status === 'finished') {
-        Object.entries(appState.secretTraces || {}).forEach(([k, v]) => {
-          if (appState.round - v.round <= TRACE_LIFETIME) {
-            visibleTraces[k] = v;
+      // 2. 3 Helicopters visibility
+      const activeHeliList = appState.phase === 'setup_chaser' ? appState.setupHelis : appState.helis;
+      for (let i = 0; i < 3; i++) {
+        const hObj = heliObjects[i];
+        const pos = activeHeliList && activeHeliList[i];
+        if (pos) {
+          const w = intToWorld(pos.ir, pos.ic);
+          hObj.targetPos.set(w.x, 3.9, w.z);
+          if (!hObj.group.visible) {
+            hObj.group.position.set(w.x, 3.9, w.z);
+            hObj.group.visible = true;
           }
-        });
+          hObj.selRing.visible = (appState.phase === 'playing' && viewRole === 'chaser' && isMyTurn() && appState.selectedHeliIdx === i);
+        } else {
+          hObj.group.visible = false;
+        }
       }
 
-      // Remove outdated trace meshes
+      // 3. Traces (public discovered + runner's own traces + game-over reveal)
+      const visibleTraces = {};
+      Object.entries(appState.discoveredTraces || {}).forEach(([k, v]) => { visibleTraces[k] = v; });
+      if (viewRole === 'runner') {
+        Object.entries(appState.secretTraces || {}).forEach(([k, v]) => { visibleTraces[k] = v; });
+      }
+      if (appState.status === 'finished') {
+        Object.entries(appState.revealedTraces || {}).forEach(([k, v]) => { visibleTraces[k] = v; });
+      }
+
       Object.keys(traceMarkers).forEach(k => {
         if (!visibleTraces[k]) {
           scene.remove(traceMarkers[k]);
           delete traceMarkers[k];
         }
       });
-      // Add new trace meshes
       Object.entries(visibleTraces).forEach(([k, v]) => {
         if (!traceMarkers[k]) {
-          const m = createTraceMarker(v.round);
-          const w = cellToWorld(v.r, v.c);
-          m.position.set(w.x + 0.35, 0, w.z + 0.35);
+          const w = bldgToWorld(v.r, v.c);
+          const m = createTraceMarker(v.round, buildingHeights[k] || 1.8);
+          m.position.set(w.x, 0, w.z);
           scene.add(m);
           traceMarkers[k] = m;
         }
       });
 
-      // Sync empty-checked markers
+      // 4. Checked-empty markers
       Object.keys(emptyMarkers).forEach(k => {
-        if (!appState.checkedEmpty[k]) {
+        if (!appState.checkedEmpty[k] || visibleTraces[k]) {
           scene.remove(emptyMarkers[k]);
           delete emptyMarkers[k];
         }
       });
       Object.entries(appState.checkedEmpty || {}).forEach(([k, v]) => {
         if (!emptyMarkers[k] && !visibleTraces[k]) {
+          const w = bldgToWorld(v.r, v.c);
           const ring = new THREE.Mesh(
-            new THREE.RingGeometry(0.65, 0.82, 20),
-            new THREE.MeshBasicMaterial({ color: 0x64748b, side: THREE.DoubleSide, transparent: true, opacity: 0.5 })
+            new THREE.RingGeometry(0.6, 0.85, 20),
+            new THREE.MeshBasicMaterial({ color: 0x94a3b8, side: THREE.DoubleSide, transparent: true, opacity: 0.55 })
           );
           ring.rotation.x = -Math.PI / 2;
-          const w = cellToWorld(v.r, v.c);
-          ring.position.set(w.x + 0.35, 0.06, w.z + 0.35);
+          ring.position.set(w.x, (buildingHeights[k] || 1.8) + 0.05, w.z);
           scene.add(ring);
           emptyMarkers[k] = ring;
         }
       });
 
-      // Update cell border highlight colors
-      for (let r = 0; r < GRID_SIZE; r++) {
-        for (let c = 0; c < GRID_SIZE; c++) {
-          const k = cellKey(r, c);
-          const bm = cellBorders[k];
-          if (!bm) continue;
+      // 5. Building rooftop highlights
+      for (let r = 0; r < BLDG_GRID; r++) {
+        for (let c = 0; c < BLDG_GRID; c++) {
+          const k = bKey(r, c);
+          const pad = buildingRoofs[k];
+          if (!pad) continue;
 
-          const isSelected = appState.selectedCell && appState.selectedCell.r === r && appState.selectedCell.c === c;
-          if (isSelected) {
-            bm.material.color.setHex(0xffffff);
-            bm.material.opacity = 0.95;
-          } else if (isMyTurn() && appState.turn === 'runner' && viewRole === 'runner' && isValidRunnerMove(r, c)) {
-            bm.material.color.setHex(0x06b6d4);
-            bm.material.opacity = 0.72;
-          } else if (isMyTurn() && appState.turn === 'chaser' && viewRole === 'chaser' && isValidChaserTarget(r, c)) {
-            bm.material.color.setHex(0xf43f5e);
-            bm.material.opacity = 0.55;
-          } else if (visibleTraces[k]) {
-            bm.material.color.setHex(0xf59e0b);
-            bm.material.opacity = 0.5;
+          const isSel = appState.selectedBuilding && appState.selectedBuilding.r === r && appState.selectedBuilding.c === c;
+          if (isSel) {
+            pad.material.color.setHex(0xffffff);
+            pad.material.opacity = 0.72;
+          } else if (isMyTurn() && viewRole === 'runner' && (appState.phase === 'setup_runner' || appState.phase === 'playing') && isValidRunnerBuilding(r, c)) {
+            pad.material.color.setHex(0x06b6d4);
+            pad.material.opacity = 0.45;
+          } else if (isMyTurn() && viewRole === 'chaser' && appState.phase === 'playing' && isSurroundingBuilding(appState.selectedHeliIdx, r, c)) {
+            pad.material.color.setHex(0xf43f5e);
+            pad.material.opacity = 0.42;
           } else {
-            bm.material.color.setHex(0x334155);
-            bm.material.opacity = 0.25;
+            pad.material.opacity = 0.0;
+          }
+        }
+      }
+
+      // 6. Intersection highlights (4x4 street crossings)
+      for (let ir = 0; ir < INT_GRID; ir++) {
+        for (let ic = 0; ic < INT_GRID; ic++) {
+          const k = iKey(ir, ic);
+          const { disc, ring } = intersectionPads[k];
+          const isSel = appState.selectedIntersection && appState.selectedIntersection.ir === ir && appState.selectedIntersection.ic === ic;
+
+          if (isSel) {
+            disc.material.color.setHex(0xffffff);
+            disc.material.opacity = 0.95;
+            ring.material.color.setHex(0x38bdf8);
+            ring.material.opacity = 1.0;
+          } else if (isMyTurn() && viewRole === 'chaser' && appState.phase === 'setup_chaser') {
+            const placed = isIntersectionOccupied(ir, ic, appState.setupHelis);
+            disc.material.color.setHex(placed ? 0x10b981 : 0x3b82f6);
+            disc.material.opacity = placed ? 0.9 : 0.75;
+            ring.material.color.setHex(placed ? 0x34d399 : 0x93c5fd);
+            ring.material.opacity = 0.95;
+          } else if (isMyTurn() && viewRole === 'chaser' && appState.phase === 'playing' && isValidHeliMove(appState.selectedHeliIdx, ir, ic)) {
+            disc.material.color.setHex(0x3b82f6);
+            disc.material.opacity = 0.88;
+            ring.material.color.setHex(0x93c5fd);
+            ring.material.opacity = 1.0;
+          } else {
+            disc.material.color.setHex(0x475569);
+            disc.material.opacity = 0.55;
+            ring.material.color.setHex(0x94a3b8);
+            ring.material.opacity = 0.45;
           }
         }
       }
@@ -1729,192 +1961,327 @@
       bottomHud.classList.remove('hidden');
 
       const viewRole = getActiveRoleView();
-      const roleDot = document.getElementById('role-dot');
-      const roleText = document.getElementById('role-text');
-      const roundText = document.getElementById('round-text');
+      document.getElementById('role-dot').className = 'role-dot' + (viewRole === 'chaser' ? ' chaser' : '');
+      document.getElementById('role-text').textContent = viewRole === 'runner' ? '🚗 逃走者' : '🚁 追跡者';
+      document.getElementById('round-text').textContent =
+        appState.phase === 'playing' ? `R ${appState.round}/${MAX_ROUNDS}` : '初期配置';
 
-      roleDot.className = 'role-dot' + (viewRole === 'chaser' ? ' chaser' : '');
-      roleText.textContent = viewRole === 'runner' ? '🚗 逃走者' : '🚁 追跡者';
-      roundText.textContent = `${appState.round}/${MAX_ROUNDS}`;
-
-      // Banner
+      // Status banner
       banner.className = '';
       if (appState.status === 'finished') {
         banner.textContent = appState.winner === 'runner' ? '🎉 逃走者の勝利！' : '🚨 追跡者の勝利！';
       } else if (appState.turn === 'resolving') {
-        banner.textContent = '捜索結果を照合中...';
+        banner.textContent = '探索結果を照合中...';
       } else if (isMyTurn()) {
         if (viewRole === 'runner') {
           banner.classList.add('my-turn-runner');
-          banner.textContent = appState.round === 1 ? 'あなたのターン：開始マスを選択' : 'あなたのターン：隣接マスへ逃走';
+          banner.textContent = appState.phase === 'setup_runner'
+            ? '【初期配置】隠れるビルを1棟選んでください'
+            : `【R${appState.round}】隣接するビルへ逃走してください`;
         } else {
           banner.classList.add('my-turn-chaser');
-          banner.textContent = 'あなたのターン：ヘリで捜索';
+          banner.textContent = appState.phase === 'setup_chaser'
+            ? `【初期配置】交差点にヘリを3機配置 (${appState.setupHelis.length}/3)`
+            : `【R${appState.round}】ヘリ1機で「移動」か「周囲ビル探索」`;
         }
       } else {
-        banner.textContent = appState.turn === 'runner' ? '逃走者が移動を考えています...' : '追跡者が捜索先を考えています...';
+        if (appState.phase === 'setup_runner') banner.textContent = '逃走者が隠れるビルを選んでいます...';
+        else if (appState.phase === 'setup_chaser') banner.textContent = '追跡者がヘリ3機を配置しています...';
+        else banner.textContent = appState.turn === 'runner' ? '逃走者が移動を考えています...' : '追跡者がヘリを操作しています...';
       }
 
-      // Action buttons
+      // Action boxes
+      const heliRow = document.getElementById('heli-selector-row');
       const runnerBox = document.getElementById('runner-actions');
-      const chaserBox = document.getElementById('chaser-actions');
+      const setupChaserBox = document.getElementById('chaser-setup-actions');
+      const playChaserBox = document.getElementById('chaser-play-actions');
       const waitBox = document.getElementById('wait-actions');
       const guideText = document.getElementById('guide-text');
       const selBadge = document.getElementById('selected-badge');
 
-      const sel = appState.selectedCell;
-      selBadge.textContent = sel ? coordLabel(sel.r, sel.c) : '--';
+      heliRow.classList.add('hidden');
+      runnerBox.classList.add('hidden');
+      setupChaserBox.classList.add('hidden');
+      playChaserBox.classList.add('hidden');
+      waitBox.classList.add('hidden');
+
+      if (appState.selectedBuilding) selBadge.textContent = bLabel(appState.selectedBuilding.r, appState.selectedBuilding.c);
+      else if (appState.selectedIntersection) selBadge.textContent = iLabel(appState.selectedIntersection.ir, appState.selectedIntersection.ic);
+      else selBadge.textContent = '--';
 
       if (appState.status !== 'playing' || !isMyTurn()) {
-        runnerBox.classList.add('hidden');
-        chaserBox.classList.add('hidden');
         waitBox.classList.remove('hidden');
         document.getElementById('wait-btn-text').textContent =
-          appState.turn === 'resolving' ? '照合中...' : '相手のターンを待機中...';
+          appState.turn === 'resolving' ? '探索結果を照合中...' : '相手のターンを待機中...';
         guideText.textContent = appState.status === 'finished' ? '決着がつきました！' : '相手が操作するまでお待ちください';
       } else if (viewRole === 'runner') {
         runnerBox.classList.remove('hidden');
-        chaserBox.classList.add('hidden');
-        waitBox.classList.add('hidden');
-        const valid = sel && isValidRunnerMove(sel.r, sel.c);
-        document.getElementById('btn-move-car').disabled = !valid;
-        guideText.textContent = appState.round === 1
-          ? '好きなブロックをタップして潜伏開始'
-          : '光っている隣接マスへ移動します';
+        const btn = document.getElementById('btn-move-car');
+        const valid = appState.selectedBuilding && isValidRunnerBuilding(appState.selectedBuilding.r, appState.selectedBuilding.c);
+        btn.disabled = !valid;
+        btn.textContent = appState.phase === 'setup_runner' ? '🚗 このビルに隠れる' : '🚗 このビルへ移動';
+        guideText.textContent = appState.phase === 'setup_runner'
+          ? '好きなビルをタップしてスタート地点を決定'
+          : '青く光る隣接ビルをタップして移動';
+      } else if (appState.phase === 'setup_chaser') {
+        setupChaserBox.classList.remove('hidden');
+        const cnt = appState.setupHelis.length;
+        const confirmBtn = document.getElementById('btn-confirm-helis');
+        confirmBtn.disabled = cnt !== 3;
+        confirmBtn.textContent = `🚁 3機配置を完了 (${cnt}/3)`;
+        selBadge.textContent = `${cnt}/3機`;
+        guideText.textContent = '道路の交差点（青い丸）を3箇所タップ';
       } else {
-        runnerBox.classList.add('hidden');
-        chaserBox.classList.remove('hidden');
-        waitBox.classList.add('hidden');
-        const valid = sel && isValidChaserTarget(sel.r, sel.c);
-        document.getElementById('btn-scan').disabled = !valid;
-        document.getElementById('btn-search').disabled = !valid;
-        guideText.textContent = '赤い範囲をタップ → スキャン or 突入捜索';
+        // Chaser Playing Turn
+        heliRow.classList.remove('hidden');
+        playChaserBox.classList.remove('hidden');
+        document.querySelectorAll('.heli-chip').forEach((chip) => {
+          chip.classList.toggle('active', Number(chip.dataset.heli) === appState.selectedHeliIdx);
+        });
+        const canMove = appState.selectedIntersection && isValidHeliMove(appState.selectedHeliIdx, appState.selectedIntersection.ir, appState.selectedIntersection.ic);
+        const canSearch = appState.selectedBuilding && isSurroundingBuilding(appState.selectedHeliIdx, appState.selectedBuilding.r, appState.selectedBuilding.c);
+        document.getElementById('btn-heli-move').disabled = !canMove;
+        document.getElementById('btn-heli-search').disabled = !canSearch;
+        guideText.textContent = `${HELI_NAMES[appState.selectedHeliIdx]}: 青い交差点へ移動 or 赤い4棟を探索`;
       }
 
       sync3DVisuals();
     }
 
-    function onCellTapped(r, c) {
-      if (!isMyTurn()) return;
-      const viewRole = getActiveRoleView();
-      if (viewRole === 'runner' && !isValidRunnerMove(r, c)) {
-        showToast('隣接するマス（上下左右）だけ移動できます');
-        return;
-      }
-      if (viewRole === 'chaser' && !isValidChaserTarget(r, c)) {
-        showToast('ヘリの射程外です（2マス以内を選択）');
-        return;
-      }
-      playSFX('click');
-      appState.selectedCell = { r, c };
-      updateHUD();
-    }
-
     // =========================================================================
-    // 6. ゲーム進行アクション（ローカル & Firebase 共通ロジック）
+    // 6. ゲーム進行アクション（ローカル & Firebase）
     // =========================================================================
-    async function executeRunnerMove() {
-      const sel = appState.selectedCell;
-      if (!sel || !isValidRunnerMove(sel.r, sel.c)) return;
-
+    async function executeRunnerAction() {
+      const sel = appState.selectedBuilding;
+      if (!sel || !isValidRunnerBuilding(sel.r, sel.c)) return;
       playSFX('carMove');
-      if (appState.round === 1) {
+
+      const isSetup = appState.phase === 'setup_runner';
+      if (isSetup) {
+        appState.runnerPos = { r: sel.r, c: sel.c };
         appState.secretTraces = {};
-        appState.runnerPos = null;
+        appState.selectedBuilding = null;
+
+        if (appState.mode === 'local') {
+          appState.phase = 'setup_chaser';
+          appState.turn = 'chaser';
+          updateHUD();
+          promptPassDevice('chaser', 'ヘリ3機の配置');
+        } else if (roomRef) {
+          try {
+            await roomRef.child('secret').set({
+              runnerPos: appState.runnerPos,
+              traces: {}
+            });
+            await roomRef.child('state').update({
+              phase: 'setup_chaser',
+              turn: 'chaser',
+              lastEvent: {
+                type: 'setupRunner',
+                msg: '逃走者が潜伏先を決定！ヘリ3機を配置してください',
+                ts: Date.now()
+              }
+            });
+          } catch (err) {
+            showToast('送信エラー: ' + (err.code || err.message), 4000);
+          }
+        }
+        return;
       }
+
+      // Normal playing move
       const prev = appState.runnerPos;
       if (prev) {
-        const dx = sel.c - prev.c;
-        const dz = sel.r - prev.r;
-        carFacingAngle = Math.atan2(dx, dz);
-        appState.secretTraces[cellKey(prev.r, prev.c)] = {
+        carFacingAngle = Math.atan2(sel.c - prev.c, sel.r - prev.r);
+        appState.secretTraces[bKey(prev.r, prev.c)] = {
           r: prev.r,
           c: prev.c,
           round: appState.round
         };
       }
       appState.runnerPos = { r: sel.r, c: sel.c };
-      appState.selectedCell = null;
+      appState.selectedBuilding = null;
+      const nextRound = appState.round + 1;
 
       if (appState.mode === 'local') {
+        appState.round = nextRound;
         appState.turn = 'chaser';
         updateHUD();
-        promptPassDevice('chaser');
-      } else if (appState.mode === 'online' && roomRef) {
-        await roomRef.child('secret').update({
-          runnerPos: appState.runnerPos,
-          traces: appState.secretTraces
-        });
-        await roomRef.child('state').update({
-          turn: 'chaser',
-          lastEvent: {
-            type: 'runnerMoved',
-            round: appState.round,
-            msg: `逃走者が移動しました（R${appState.round}）`,
-            ts: Date.now()
-          }
-        });
+        promptPassDevice('chaser', `ラウンド ${nextRound}`);
+      } else if (roomRef) {
+        try {
+          await roomRef.child('secret').set({
+            runnerPos: appState.runnerPos,
+            traces: appState.secretTraces
+          });
+          await roomRef.child('state').update({
+            round: nextRound,
+            turn: 'chaser',
+            lastEvent: {
+              type: 'runnerMoved',
+              msg: `逃走者が移動しました → ラウンド ${nextRound}`,
+              ts: Date.now()
+            }
+          });
+        } catch (err) {
+          showToast('送信エラー: ' + (err.code || err.message), 4000);
+        }
       }
     }
 
-    async function executeChaserAction(actionType) {
-      const sel = appState.selectedCell;
-      if (!sel || !isValidChaserTarget(sel.r, sel.c)) return;
+    async function executeConfirmHelis() {
+      if (appState.setupHelis.length !== 3) return;
+      playSFX('heliMove');
 
-      if (appState.chaserPos) {
-        const dx = sel.c - appState.chaserPos.c;
-        const dz = sel.r - appState.chaserPos.r;
-        if (dx !== 0 || dz !== 0) heliFacingAngle = Math.atan2(dx, dz);
+      const placed = appState.setupHelis.map(h => ({ ir: h.ir, ic: h.ic }));
+      appState.helis = placed;
+      appState.setupHelis = [];
+      appState.selectedHeliIdx = 0;
+
+      if (appState.mode === 'local') {
+        appState.phase = 'playing';
+        appState.round = 1;
+        appState.turn = 'chaser';
+        showToast('ヘリ3機配置完了！ラウンド1開始（移動または周囲探索）', 2600);
+        updateHUD();
+      } else if (roomRef) {
+        try {
+          await roomRef.child('state').update({
+            phase: 'playing',
+            round: 1,
+            turn: 'chaser',
+            helis: { 0: placed[0], 1: placed[1], 2: placed[2] },
+            lastEvent: {
+              type: 'setupChaser',
+              msg: 'ヘリ3機を配置！ラウンド1（警察のターン）開始',
+              ts: Date.now()
+            }
+          });
+        } catch (err) {
+          showToast('配置エラー: ' + (err.code || err.message), 4000);
+        }
       }
-      appState.chaserPos = { r: sel.r, c: sel.c };
-      appState.selectedCell = null;
-      playSFX(actionType === 'scan' ? 'scan' : 'heliMove');
+    }
+
+    async function executeHeliMove() {
+      const idx = appState.selectedHeliIdx;
+      const target = appState.selectedIntersection;
+      if (!target || !isValidHeliMove(idx, target.ir, target.ic)) return;
+
+      const prev = appState.helis[idx];
+      heliObjects[idx].facingAngle = Math.atan2(target.ic - prev.ic, target.ir - prev.ir);
+      playSFX('heliMove');
+
+      const updatedHelis = appState.helis.map((h, i) => i === idx ? { ir: target.ir, ic: target.ic } : h);
+      appState.helis = updatedHelis;
+      appState.selectedIntersection = null;
+
+      // If this was the final round (Round 11) and Chaser chose Move instead of Search -> Runner survives!
+      if (appState.round >= MAX_ROUNDS) {
+        if (appState.mode === 'local') {
+          playSFX('win');
+          appState.status = 'finished';
+          appState.winner = 'runner';
+          appState.winReason = `${MAX_ROUNDS}ラウンド逃げ切りました！`;
+          appState.revealedRunnerPos = { ...appState.runnerPos };
+          appState.revealedTraces = { ...appState.secretTraces };
+          showResultModal();
+          updateHUD();
+        } else if (roomRef) {
+          // Ask runner to reveal & finish cleanly
+          await roomRef.child('state').update({
+            helis: { 0: updatedHelis[0], 1: updatedHelis[1], 2: updatedHelis[2] },
+            turn: 'resolving'
+          });
+          await roomRef.child('requests/chaserSearch').set({
+            reqId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            action: 'timeout_escape',
+            heliIdx: idx,
+            round: appState.round,
+            ts: Date.now()
+          });
+        }
+        return;
+      }
+
+      if (appState.mode === 'local') {
+        appState.turn = 'runner';
+        updateHUD();
+        showToast(`${HELI_NAMES[idx]}が移動しました`, 1600);
+        setTimeout(() => promptPassDevice('runner', `ラウンド ${appState.round}`), 900);
+      } else if (roomRef) {
+        try {
+          await roomRef.child('state').update({
+            helis: { 0: updatedHelis[0], 1: updatedHelis[1], 2: updatedHelis[2] },
+            turn: 'runner',
+            lastEvent: {
+              type: 'heliMoved',
+              msg: `${HELI_NAMES[idx]}が ${iLabel(target.ir, target.ic)} へ移動`,
+              ts: Date.now()
+            }
+          });
+        } catch (err) {
+          showToast('移動エラー: ' + (err.code || err.message), 4000);
+        }
+      }
+    }
+
+    async function executeHeliSearch() {
+      const idx = appState.selectedHeliIdx;
+      const target = appState.selectedBuilding;
+      if (!target || !isSurroundingBuilding(idx, target.r, target.c)) return;
+
+      playSFX('search');
+      appState.selectedBuilding = null;
 
       if (appState.mode === 'local') {
         appState.isResolvingLocal = true;
         updateHUD();
-        setTimeout(() => resolveChaserActionLocally(actionType, sel.r, sel.c), 520);
-      } else if (appState.mode === 'online' && roomRef) {
-        await roomRef.child('state').update({
-          chaserPos: appState.chaserPos,
-          turn: 'resolving'
-        });
-        await roomRef.child('requests/chaserAction').set({
-          type: actionType,
-          r: sel.r,
-          c: sel.c,
-          round: appState.round,
-          ts: Date.now()
-        });
+        setTimeout(() => resolveSearchLocally(idx, target.r, target.c), 480);
+      } else if (roomRef) {
+        try {
+          await roomRef.child('state').update({ turn: 'resolving' });
+          await roomRef.child('requests/chaserSearch').set({
+            reqId: `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+            action: 'search',
+            heliIdx: idx,
+            r: target.r,
+            c: target.c,
+            round: appState.round,
+            ts: Date.now()
+          });
+        } catch (err) {
+          showToast('探索エラー: ' + (err.code || err.message), 4000);
+        }
       }
     }
 
-    function evaluateActionOnRunner(actionType, r, c) {
+    function evaluateSearchOnRunner(r, c) {
       const rp = appState.runnerPos;
-      const k = cellKey(r, c);
+      const k = bKey(r, c);
       const trace = appState.secretTraces[k];
-      const hasFreshTrace = trace && (appState.round - trace.round <= TRACE_LIFETIME);
 
-      if (actionType === 'search' && rp && rp.r === r && rp.c === c) {
-        return { outcome: 'caught', r, c, msg: `🚨 ${coordLabel(r, c)} で犯人を確保！` };
+      if (rp && rp.r === r && rp.c === c) {
+        return { outcome: 'caught', msg: `🚨 ${bLabel(r, c)} で逃走者を確保！` };
       }
-      if (hasFreshTrace) {
-        return { outcome: 'trace', r, c, traceRound: trace.round, msg: `⚠️ ${coordLabel(r, c)} に痕跡あり！（R${trace.round}）` };
+      if (trace) {
+        return { outcome: 'trace', traceRound: trace.round, msg: `⚠️ ${bLabel(r, c)} に痕跡あり！（R${trace.round}）` };
       }
-      return { outcome: 'empty', r, c, msg: `${coordLabel(r, c)} には痕跡なし…` };
+      return { outcome: 'empty', msg: `${bLabel(r, c)} には誰もいない・痕跡なし` };
     }
 
-    function resolveChaserActionLocally(actionType, r, c) {
-      const res = evaluateActionOnRunner(actionType, r, c);
-      const k = cellKey(r, c);
+    function resolveSearchLocally(heliIdx, r, c) {
+      const res = evaluateSearchOnRunner(r, c);
+      const k = bKey(r, c);
       appState.isResolvingLocal = false;
 
       if (res.outcome === 'caught') {
         playSFX('win');
         appState.status = 'finished';
         appState.winner = 'chaser';
-        appState.winReason = `${coordLabel(r, c)} への突入捜索で逃走者を確保しました！`;
+        appState.winReason = `${HELI_NAMES[heliIdx]}が ${bLabel(r, c)} の探索で逃走者を確保！`;
         appState.revealedRunnerPos = { ...appState.runnerPos };
+        appState.revealedTraces = { ...appState.secretTraces };
         showResultModal();
         updateHUD();
         return;
@@ -1923,7 +2290,7 @@
       if (res.outcome === 'trace') {
         playSFX('trace');
         appState.discoveredTraces[k] = { r, c, round: res.traceRound };
-        showToast(res.msg, 2400);
+        showToast(res.msg, 2500);
       } else {
         playSFX('empty');
         appState.checkedEmpty[k] = { r, c, round: appState.round };
@@ -1936,89 +2303,106 @@
         appState.winner = 'runner';
         appState.winReason = `${MAX_ROUNDS}ラウンド逃げ切りました！`;
         appState.revealedRunnerPos = { ...appState.runnerPos };
+        appState.revealedTraces = { ...appState.secretTraces };
         showResultModal();
         updateHUD();
         return;
       }
 
-      appState.round += 1;
       appState.turn = 'runner';
       updateHUD();
-      setTimeout(() => promptPassDevice('runner'), 1100);
+      setTimeout(() => promptPassDevice('runner', `ラウンド ${appState.round}`), 1150);
     }
 
-    // Runner evaluates Chaser's Firebase request (Zero Cloud Functions, Secret stays private!)
-    async function resolveChaserRequestAsRunner(req) {
+    async function tryResolvePendingSearch() {
+      const req = pendingSearchReq;
       if (!req || !roomRef || appState.myRole !== 'runner' || appState.status !== 'playing') return;
-      const res = evaluateActionOnRunner(req.type, req.r, req.c);
-      const k = cellKey(req.r, req.c);
+      if (!appState.runnerPos) return; // Wait until secret loads
+      if (req.reqId && req.reqId === lastProcessedReqId) return;
 
-      // Clear request first so we don't double-process
-      await roomRef.child('requests/chaserAction').remove();
+      lastProcessedReqId = req.reqId || req.ts;
+      pendingSearchReq = null;
 
-      if (res.outcome === 'caught') {
-        await roomRef.child('reveal').set({ runnerPos: appState.runnerPos });
-        await roomRef.child('meta').update({
-          status: 'finished',
-          winner: 'chaser',
-          winReason: `${coordLabel(req.r, req.c)} への突入捜索で逃走者を確保しました！`
-        });
-        await roomRef.child('state/lastEvent').set({
-          type: 'caught',
-          round: appState.round,
-          r: req.r,
-          c: req.c,
-          msg: res.msg,
-          ts: Date.now()
-        });
-        return;
-      }
+      try {
+        await roomRef.child('requests/chaserSearch').remove();
 
-      const statePatch = {
-        lastEvent: {
-          type: res.outcome,
-          round: appState.round,
-          r: req.r,
-          c: req.c,
-          msg: res.msg,
-          ts: Date.now()
+        if (req.action === 'timeout_escape') {
+          await roomRef.child('reveal').set({
+            runnerPos: appState.runnerPos,
+            traces: appState.secretTraces
+          });
+          await roomRef.child('meta').update({
+            status: 'finished',
+            winner: 'runner',
+            winReason: `${MAX_ROUNDS}ラウンド逃げ切りました！`
+          });
+          return;
         }
-      };
 
-      if (res.outcome === 'trace') {
-        statePatch[`discoveredTraces/${k}`] = { r: req.r, c: req.c, round: res.traceRound };
-      } else {
-        statePatch[`checkedEmpty/${k}`] = { r: req.r, c: req.c, round: appState.round };
-      }
+        const res = evaluateSearchOnRunner(req.r, req.c);
+        const k = bKey(req.r, req.c);
 
-      if (appState.round >= MAX_ROUNDS) {
-        await roomRef.child('reveal').set({ runnerPos: appState.runnerPos });
-        await roomRef.child('state').update(statePatch);
-        await roomRef.child('meta').update({
-          status: 'finished',
-          winner: 'runner',
-          winReason: `${MAX_ROUNDS}ラウンド逃げ切りました！`
-        });
-      } else {
-        statePatch.round = appState.round + 1;
-        statePatch.turn = 'runner';
-        await roomRef.child('state').update(statePatch);
+        if (res.outcome === 'caught') {
+          await roomRef.child('reveal').set({
+            runnerPos: appState.runnerPos,
+            traces: appState.secretTraces
+          });
+          await roomRef.child('state/lastEvent').set({
+            type: 'caught',
+            msg: res.msg,
+            ts: Date.now()
+          });
+          await roomRef.child('meta').update({
+            status: 'finished',
+            winner: 'chaser',
+            winReason: `${HELI_NAMES[req.heliIdx]}が ${bLabel(req.r, req.c)} で逃走者を確保！`
+          });
+          return;
+        }
+
+        const patch = {
+          lastEvent: {
+            type: res.outcome,
+            msg: res.msg,
+            ts: Date.now()
+          }
+        };
+        if (res.outcome === 'trace') {
+          patch[`discoveredTraces/${k}`] = { r: req.r, c: req.c, round: res.traceRound };
+        } else {
+          patch[`checkedEmpty/${k}`] = { r: req.r, c: req.c, round: appState.round };
+        }
+
+        if (appState.round >= MAX_ROUNDS) {
+          await roomRef.child('reveal').set({
+            runnerPos: appState.runnerPos,
+            traces: appState.secretTraces
+          });
+          await roomRef.child('state').update(patch);
+          await roomRef.child('meta').update({
+            status: 'finished',
+            winner: 'runner',
+            winReason: `${MAX_ROUNDS}ラウンド逃げ切りました！`
+          });
+        } else {
+          patch.turn = 'runner';
+          await roomRef.child('state').update(patch);
+        }
+      } catch (err) {
+        console.error('resolveSearch error:', err);
+        showToast('照合エラー: ' + (err.code || err.message), 4000);
       }
     }
 
-    function promptPassDevice(nextRole) {
+    function promptPassDevice(nextRole, subtitle) {
       appState.localActiveRole = nextRole;
-      const overlay = document.getElementById('pass-overlay');
       document.getElementById('pass-emoji').textContent = nextRole === 'runner' ? '🚗' : '🚁';
-      document.getElementById('pass-title').textContent = nextRole === 'runner'
-        ? `R${appState.round} 逃走者のターン`
-        : `R${appState.round} 追跡者のターン`;
+      document.getElementById('pass-title').textContent = `${subtitle}：${nextRole === 'runner' ? '逃走者' : '追跡者'}のターン`;
       document.getElementById('pass-desc').innerHTML = nextRole === 'runner'
         ? '端末を<b>逃走者</b>に渡してください。<br>（追跡者は画面を見ないでください）'
-        : '端末を<b>追跡者</b>に渡してください。<br>ヘリで痕跡を探すか突入捜索を行います。';
-      // Hide car immediately before handing over
+        : '端末を<b>追跡者</b>に渡してください。<br>ヘリ3機で移動または周囲のビルを探索します。';
       carGroup.visible = false;
-      overlay.classList.remove('hidden');
+      document.getElementById('pass-overlay').classList.remove('hidden');
     }
 
     function showResultModal() {
@@ -2032,30 +2416,34 @@
 
       if (appState.revealedRunnerPos) {
         document.getElementById('result-pos-info').textContent =
-          `逃走者の最終位置: ${coordLabel(appState.revealedRunnerPos.r, appState.revealedRunnerPos.c)}`;
+          `逃走者の最終位置: ${bLabel(appState.revealedRunnerPos.r, appState.revealedRunnerPos.c)}`;
       }
-      if (appState.mode === 'online') {
-        playSFX(didIWin ? 'win' : 'lose');
-      }
+      if (appState.mode === 'online') playSFX(didIWin ? 'win' : 'lose');
       overlay.classList.remove('hidden');
     }
 
     function resetGameState() {
+      appState.phase = 'setup_runner';
       appState.round = 1;
       appState.turn = 'runner';
       appState.winner = null;
       appState.winReason = '';
       appState.runnerPos = null;
       appState.secretTraces = {};
-      appState.chaserPos = null;
+      appState.helis = [];
+      appState.setupHelis = [];
       appState.discoveredTraces = {};
       appState.checkedEmpty = {};
       appState.revealedRunnerPos = null;
-      appState.selectedCell = null;
+      appState.revealedTraces = {};
+      appState.selectedHeliIdx = 0;
+      appState.selectedBuilding = null;
+      appState.selectedIntersection = null;
       appState.isResolvingLocal = false;
       appState.lastEventTs = 0;
+      pendingSearchReq = null;
+      lastProcessedReqId = null;
 
-      // Clear markers
       Object.values(traceMarkers).forEach(m => scene.remove(m));
       Object.keys(traceMarkers).forEach(k => delete traceMarkers[k]);
       Object.values(emptyMarkers).forEach(m => scene.remove(m));
@@ -2073,11 +2461,11 @@
       document.getElementById('result-overlay').classList.add('hidden');
       resetCamera();
       updateHUD();
-      showToast('ローカル2人対戦を開始しました！');
+      showToast('ローカル2人対戦開始！まず逃走者が隠れるビルを選択', 2600);
     }
 
     // =========================================================================
-    // 7. Firebase 初期化・マッチング同期
+    // 7. Firebase 初期化・オンライン同期（子ノード権限準拠）
     // =========================================================================
     async function initFirebase() {
       const statusEl = document.getElementById('firebase-status');
@@ -2086,7 +2474,7 @@
 
       if (!isFirebaseConfigured) {
         statusEl.className = 'notice-box';
-        statusEl.innerHTML = 'Firebase未設定のため、下の<b>「この端末で2人対戦」</b>でテストできます。<br>オンライン対戦は <code>firebaseConfig</code> を貼り付けて有効化してください。';
+        statusEl.textContent = 'Firebase未設定です。下の「この端末で2人対戦」で遊べます。';
         createBtn.disabled = true;
         joinBtn.disabled = true;
         return;
@@ -2104,8 +2492,9 @@
         createBtn.disabled = false;
         joinBtn.disabled = false;
       } catch (err) {
+        console.error('Firebase init error:', err);
         statusEl.className = 'notice-box';
-        statusEl.textContent = 'Firebase接続エラー: 設定または匿名認証の有効化を確認してください。';
+        statusEl.textContent = 'Firebase接続エラー: Authenticationで「匿名」を有効にしてください。';
         createBtn.disabled = true;
         joinBtn.disabled = true;
       }
@@ -2117,28 +2506,24 @@
         if (stateUnsub) roomRef.child('state').off('value', stateUnsub);
         if (revealUnsub) roomRef.child('reveal').off('value', revealUnsub);
         if (secretUnsub) roomRef.child('secret').off('value', secretUnsub);
-        if (requestUnsub) roomRef.child('requests/chaserAction').off('value', requestUnsub);
+        if (requestUnsub) roomRef.child('requests/chaserSearch').off('value', requestUnsub);
       }
       roomRef = null;
-      metaUnsub = null;
-      stateUnsub = null;
-      revealUnsub = null;
-      secretUnsub = null;
-      requestUnsub = null;
+      metaUnsub = stateUnsub = revealUnsub = secretUnsub = requestUnsub = null;
     }
 
     async function createOnlineRoom() {
       if (!fbDb || !currentUid) {
-        showToast('Firebaseに接続できていません（設定・匿名認証を確認）', 3500);
+        showToast('Firebaseに接続できていません', 3000);
         return;
       }
       initAudio();
       playSFX('click');
 
-      const createBtn = document.getElementById('btn-create-room');
-      createBtn.disabled = true;
-      const prevBtnText = createBtn.textContent;
-      createBtn.textContent = '部屋を作成中...';
+      const btn = document.getElementById('btn-create-room');
+      const prevTxt = btn.textContent;
+      btn.disabled = true;
+      btn.textContent = '部屋を作成中...';
 
       try {
         const code = randomRoomCode();
@@ -2152,7 +2537,6 @@
         appState.status = 'waiting';
 
         roomRef = fbDb.ref(`rooms/${code}`);
-        // Write child nodes individually to comply with child-level RTDB security rules
         await roomRef.child('meta').set({
           createdAt: firebase.database.ServerValue.TIMESTAMP,
           creatorUid: currentUid,
@@ -2164,9 +2548,10 @@
           winReason: ''
         });
         await roomRef.child('state').set({
+          phase: 'setup_runner',
           round: 1,
           turn: 'runner',
-          chaserPos: null,
+          helis: null,
           lastEvent: null
         });
 
@@ -2180,19 +2565,19 @@
         attachRoomListeners();
       } catch (err) {
         console.error('createOnlineRoom error:', err);
-        showToast('部屋作成エラー: ' + (err && err.code ? err.code : err.message || err), 4500);
+        showToast('部屋作成エラー: ' + (err.code || err.message), 4500);
         appState.mode = 'lobby';
         appState.status = 'lobby';
         roomRef = null;
       } finally {
-        createBtn.disabled = false;
-        createBtn.textContent = prevBtnText;
+        btn.disabled = false;
+        btn.textContent = prevTxt;
       }
     }
 
     async function joinOnlineRoom() {
       if (!fbDb || !currentUid) {
-        showToast('Firebaseに接続できていません（設定・匿名認証を確認）', 3500);
+        showToast('Firebaseに接続できていません', 3000);
         return;
       }
       const code = document.getElementById('join-code-input').value.trim().toUpperCase();
@@ -2214,6 +2599,10 @@
 
         let myRole;
         if (meta.creatorUid === currentUid) {
+          if (!meta.joinerUid) {
+            showToast('同じブラウザの別タブでは参加できません（シークレットタブか別端末で開いてください）', 4500);
+            return;
+          }
           myRole = meta.creatorRole;
         } else if (!meta.joinerUid || meta.joinerUid === currentUid) {
           myRole = meta.creatorRole === 'runner' ? 'chaser' : 'runner';
@@ -2240,14 +2629,13 @@
         attachRoomListeners();
       } catch (err) {
         console.error('joinOnlineRoom error:', err);
-        showToast('参加エラー: ' + (err && err.code ? err.code : err.message || err), 4500);
+        showToast('参加エラー: ' + (err.code || err.message), 4500);
       }
     }
 
     function attachRoomListeners() {
       if (!roomRef) return;
 
-      // Subscribe per child node to comply with child-level RTDB security rules
       metaUnsub = roomRef.child('meta').on('value', (snap) => {
         const meta = snap.val();
         if (!meta) return;
@@ -2262,26 +2650,29 @@
           resetCamera();
           showToast('相手が参加しました！ゲーム開始！');
         }
-
         if (meta.status === 'finished' && prevStatus !== 'finished') {
           showResultModal();
         }
-
         if (meta.status === 'playing') {
           document.getElementById('result-overlay').classList.add('hidden');
         }
-
         updateHUD();
+        tryResolvePendingSearch();
       }, (err) => {
-        console.error('meta listener error:', err);
         showToast('同期エラー(meta): ' + (err.code || err.message), 4000);
       });
 
       stateUnsub = roomRef.child('state').on('value', (snap) => {
         const st = snap.val() || {};
+        appState.phase = st.phase || 'setup_runner';
         appState.round = st.round || 1;
         appState.turn = st.turn || 'runner';
-        appState.chaserPos = st.chaserPos || null;
+
+        if (st.helis) {
+          appState.helis = [st.helis[0], st.helis[1], st.helis[2]].filter(Boolean);
+        } else {
+          appState.helis = [];
+        }
         appState.discoveredTraces = st.discoveredTraces || {};
         appState.checkedEmpty = st.checkedEmpty || {};
 
@@ -2291,35 +2682,39 @@
           if (st.lastEvent.type === 'empty') playSFX('empty');
           if (st.lastEvent.type === 'rematch') {
             resetGameState();
+            appState.phase = st.phase || 'setup_runner';
             appState.round = st.round || 1;
             appState.turn = st.turn || 'runner';
           }
-          showToast(st.lastEvent.msg, 2400);
+          showToast(st.lastEvent.msg, 2500);
         }
-
         updateHUD();
       }, (err) => {
-        console.error('state listener error:', err);
         showToast('同期エラー(state): ' + (err.code || err.message), 4000);
       });
 
       revealUnsub = roomRef.child('reveal').on('value', (snap) => {
         const rv = snap.val();
         appState.revealedRunnerPos = (rv && rv.runnerPos) || null;
+        appState.revealedTraces = (rv && rv.traces) || {};
         sync3DVisuals();
       });
 
-      // Runner listens to secret & incoming chaserAction requests
       if (appState.myRole === 'runner') {
         secretUnsub = roomRef.child('secret').on('value', (snap) => {
           const sec = snap.val() || {};
           appState.runnerPos = sec.runnerPos || null;
           appState.secretTraces = sec.traces || {};
           sync3DVisuals();
+          tryResolvePendingSearch();
         });
-        requestUnsub = roomRef.child('requests/chaserAction').on('value', (snap) => {
+
+        requestUnsub = roomRef.child('requests/chaserSearch').on('value', (snap) => {
           const req = snap.val();
-          if (req) resolveChaserRequestAsRunner(req);
+          if (req) {
+            pendingSearchReq = req;
+            tryResolvePendingSearch();
+          }
         });
       }
     }
@@ -2337,10 +2732,11 @@
         }
         await roomRef.child('requests').remove().catch(() => {});
         await roomRef.child('state').set({
+          phase: 'setup_runner',
           round: 1,
           turn: 'runner',
-          chaserPos: null,
-          lastEvent: { type: 'rematch', round: 1, msg: '再戦が開始されました！', ts: Date.now() }
+          helis: null,
+          lastEvent: { type: 'rematch', msg: '再戦開始！逃走者が隠れるビルを選んでください', ts: Date.now() }
         });
         await roomRef.child('meta').update({
           status: 'playing',
@@ -2357,7 +2753,7 @@
       appState.mode = 'lobby';
       appState.status = 'lobby';
       carGroup.visible = false;
-      heliGroup.visible = false;
+      heliObjects.forEach(h => { h.group.visible = false; });
       document.getElementById('waiting-overlay').classList.add('hidden');
       document.getElementById('result-overlay').classList.add('hidden');
       document.getElementById('pass-overlay').classList.add('hidden');
@@ -2369,7 +2765,6 @@
     // 8. UI イベントバインド
     // =========================================================================
     function bindUI() {
-      // Role selection
       const pickRunner = document.getElementById('pick-runner');
       const pickChaser = document.getElementById('pick-chaser');
       pickRunner.addEventListener('click', () => {
@@ -2400,53 +2795,46 @@
       });
       document.getElementById('btn-leave-room').addEventListener('click', backToLobby);
 
-      // Game action buttons
-      document.getElementById('btn-move-car').addEventListener('click', executeRunnerMove);
-      document.getElementById('btn-scan').addEventListener('click', () => executeChaserAction('scan'));
-      document.getElementById('btn-search').addEventListener('click', () => executeChaserAction('search'));
+      // Helicopter selector chips
+      document.querySelectorAll('.heli-chip').forEach((chip) => {
+        chip.addEventListener('click', () => selectHeli(Number(chip.dataset.heli)));
+      });
 
-      // Pass device ready
+      // Game action buttons
+      document.getElementById('btn-move-car').addEventListener('click', executeRunnerAction);
+      document.getElementById('btn-clear-helis').addEventListener('click', () => {
+        playSFX('click');
+        appState.setupHelis = [];
+        updateHUD();
+      });
+      document.getElementById('btn-confirm-helis').addEventListener('click', executeConfirmHelis);
+      document.getElementById('btn-heli-move').addEventListener('click', executeHeliMove);
+      document.getElementById('btn-heli-search').addEventListener('click', executeHeliSearch);
+
       document.getElementById('btn-pass-ready').addEventListener('click', () => {
         playSFX('click');
         document.getElementById('pass-overlay').classList.add('hidden');
         updateHUD();
       });
 
-      // Top bar buttons
-      document.getElementById('btn-cam').addEventListener('click', () => {
-        playSFX('click');
-        resetCamera();
-      });
+      document.getElementById('btn-cam').addEventListener('click', () => { playSFX('click'); resetCamera(); });
+      document.getElementById('btn-topview').addEventListener('click', () => { playSFX('click'); toggleTopView(); });
       document.getElementById('btn-mute').addEventListener('click', () => {
         appState.soundMuted = !appState.soundMuted;
         document.getElementById('btn-mute').textContent = appState.soundMuted ? '🔇' : '🔊';
         if (!appState.soundMuted) playSFX('click');
       });
-      document.getElementById('btn-help').addEventListener('click', () => {
-        playSFX('click');
-        document.getElementById('help-overlay').classList.remove('hidden');
-      });
-      document.getElementById('btn-lobby-help').addEventListener('click', () => {
-        playSFX('click');
-        document.getElementById('help-overlay').classList.remove('hidden');
-      });
-      document.getElementById('btn-close-help').addEventListener('click', () => {
-        playSFX('click');
-        document.getElementById('help-overlay').classList.add('hidden');
-      });
+      document.getElementById('btn-help').addEventListener('click', () => { playSFX('click'); document.getElementById('help-overlay').classList.remove('hidden'); });
+      document.getElementById('btn-lobby-help').addEventListener('click', () => { playSFX('click'); document.getElementById('help-overlay').classList.remove('hidden'); });
+      document.getElementById('btn-close-help').addEventListener('click', () => { playSFX('click'); document.getElementById('help-overlay').classList.add('hidden'); });
 
-      // Result modal
       document.getElementById('btn-rematch').addEventListener('click', requestRematch);
       document.getElementById('btn-back-lobby').addEventListener('click', backToLobby);
 
-      // Auto-fill room code from URL hash (#room=XXXXXX)
       const hashMatch = window.location.hash.match(/room=([A-Za-z0-9]{6})/);
-      if (hashMatch) {
-        document.getElementById('join-code-input').value = hashMatch[1].toUpperCase();
-      }
+      if (hashMatch) document.getElementById('join-code-input').value = hashMatch[1].toUpperCase();
     }
 
-    // Boot
     window.addEventListener('load', () => {
       init3D();
       bindUI();
