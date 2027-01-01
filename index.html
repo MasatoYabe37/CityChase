@@ -168,7 +168,7 @@
     /* Suspense Banner during building lift */
     #suspense-banner {
       position: fixed;
-      top: 38%;
+      top: calc(102px + var(--safe-top));
       left: 50%;
       transform: translate(-50%, -50%);
       z-index: 25;
@@ -176,8 +176,9 @@
       background: rgba(15, 23, 42, 0.92);
       border: 2px solid #f59e0b;
       border-radius: 16px;
-      padding: 12px 22px;
-      font-size: 16px;
+      padding: 8px 16px;
+      font-size: 13.5px;
+      white-space: nowrap;
       font-weight: 900;
       letter-spacing: 0.06em;
       color: #fef08a;
@@ -766,6 +767,7 @@
       <h2 style="margin:0; font-size:23px; font-weight:900;" id="result-title">決着！</h2>
       <p style="margin:0; font-size:13.5px; color:#cbd5e1; line-height:1.5;" id="result-desc"></p>
       <div class="notice-box ok" id="result-pos-info">逃走者の最終位置: --</div>
+      <button type="button" class="btn btn-ok hidden" id="btn-replay-route" style="width:100%;">🎬 逃走ルート演出をもう一度見る</button>
       <div class="btn-row">
         <button type="button" class="btn btn-runner" id="btn-rematch">もう一度遊ぶ</button>
         <button type="button" class="btn btn-secondary" id="btn-back-lobby">ロビーへ</button>
@@ -859,6 +861,8 @@
       secretTraces: {},         // "r_c": { r, c, round }
       // Public
       helis: [],                // [{ ir, ic }, { ir, ic }, { ir, ic }]
+      initialHelis: [],         // Starting positions of 3 helis for escape replay
+      roundHistory: {},         // { [round]: { [heliIdx]: { type: 'move', to: {ir,ic} } | { type: 'search', r, c } } }
       actedHelis: {},           // { 0: true, 1: true, ... }
       setupHelis: [],           // Chaser's draft placements
       discoveredTraces: {},     // "r_c": { r, c, round }
@@ -874,11 +878,15 @@
       soundMuted: false,
       audioCtx: null,
       isAnimatingLift: false,
+      isAnimatingEscape: false,
+      escapeReplayPlayed: false,
       topViewMode: false
     };
 
-    // Active building-lift animation state
+    // Active building-lift animation state & escape replay state
     let liftAnim = null;
+    let escapeAnim = null;
+    let replayRouteGroup = null;
     // { key, r, c, startTime, duration, outcome, onComplete, revealedMesh, spotlightMesh }
 
     const bKey = (r, c) => `${r}_${c}`;
@@ -938,7 +946,7 @@
       }
     }
 
-    function playSFX(type) {
+    function playSFX(type, stepIdx = 0) {
       if (appState.soundMuted) return;
       initAudio();
       const ctx = appState.audioCtx;
@@ -990,6 +998,12 @@
         case 'empty':
           tone(240, 130, 0.22, 'sine', 0.08);
           break;
+        case 'step': {
+          const scale = [392, 440, 493.88, 523.25, 587.33, 659.25, 698.46, 783.99, 880, 987.77, 1046.5, 1174.66];
+          const f = scale[Math.min(stepIdx, scale.length - 1)];
+          tone(f, f * 1.03, 0.16, 'triangle', 0.085);
+          break;
+        }
         case 'win':
           [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => tone(f, f, 0.24, 'triangle', 0.08, i * 0.09));
           break;
@@ -1697,6 +1711,121 @@
       if (cb) cb();
     }
 
+    function clearReplayRoute() {
+      if (escapeAnim) {
+        if (escapeAnim.finalLiftKey && buildingGroups[escapeAnim.finalLiftKey]) {
+          buildingGroups[escapeAnim.finalLiftKey].position.y = 0;
+          buildingGroups[escapeAnim.finalLiftKey].rotation.z = 0;
+        }
+        (escapeAnim.activeLifts || []).forEach(l => {
+          if (buildingGroups[l.key]) {
+            buildingGroups[l.key].position.y = 0;
+            buildingGroups[l.key].rotation.z = 0;
+          }
+          if (l.spot) scene.remove(l.spot);
+        });
+        if (escapeAnim.spotlightMesh) scene.remove(escapeAnim.spotlightMesh);
+        if (escapeAnim.finalCarMesh) scene.remove(escapeAnim.finalCarMesh);
+        escapeAnim = null;
+      }
+      if (replayRouteGroup) {
+        scene.remove(replayRouteGroup);
+        replayRouteGroup = null;
+      }
+      appState.isAnimatingEscape = false;
+    }
+
+    function addRouteSegment(fromPos, toPos, colorHex) {
+      if (!replayRouteGroup) {
+        replayRouteGroup = new THREE.Group();
+        scene.add(replayRouteGroup);
+      }
+      const w1 = bldgToWorld(fromPos.r, fromPos.c);
+      const w2 = bldgToWorld(toPos.r, toPos.c);
+      const y1 = (buildingHeights[bKey(fromPos.r, fromPos.c)] || 1.8) + 0.55;
+      const y2 = (buildingHeights[bKey(toPos.r, toPos.c)] || 1.8) + 0.55;
+      const p1 = new THREE.Vector3(w1.x, y1, w1.z);
+      const p2 = new THREE.Vector3(w2.x, y2, w2.z);
+      const dir = new THREE.Vector3().subVectors(p2, p1);
+      const len = dir.length();
+      const tube = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.11, 0.11, len, 10),
+        new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.92 })
+      );
+      tube.position.copy(p1).add(p2).multiplyScalar(0.5);
+      tube.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize());
+      replayRouteGroup.add(tube);
+    }
+
+    // 犯人が逃げ切った時：R1〜R11の犯人ルート＆ヘリ3機の同時移動・ビル開放探索を順番に再現し、最後に赤い逃走車が出現！
+    function playEscapeReplayAnimation(tracesObj, finalPos, onComplete) {
+      if (liftAnim) finishLiftCleanup();
+      clearReplayRoute();
+
+      const steps = Object.values(tracesObj || {}).sort((a, b) => a.round - b.round);
+      if (!finalPos) {
+        if (onComplete) onComplete();
+        return;
+      }
+
+      appState.isAnimatingEscape = true;
+      appState.escapeReplayPlayed = true;
+      document.getElementById('result-overlay').classList.add('hidden');
+
+      // Reset board markers cleanly so traces appear sequentially from R1!
+      Object.values(traceMarkers).forEach(m => scene.remove(m));
+      Object.keys(traceMarkers).forEach(k => delete traceMarkers[k]);
+      Object.values(emptyMarkers).forEach(m => scene.remove(m));
+      Object.keys(emptyMarkers).forEach(k => delete emptyMarkers[k]);
+      carGroup.visible = false;
+
+      // Reset 3 helicopters to their initial setup positions!
+      const startHelis = (appState.initialHelis && appState.initialHelis.length === 3)
+        ? appState.initialHelis.map(h => ({ ir: h.ir, ic: h.ic }))
+        : appState.helis.map(h => ({ ir: h.ir, ic: h.ic }));
+      for (let i = 0; i < 3; i++) {
+        if (startHelis[i]) {
+          const w = intToWorld(startHelis[i].ir, startHelis[i].ic);
+          heliObjects[i].group.position.set(w.x, 4.1, w.z);
+          heliObjects[i].targetPos.set(w.x, 4.1, w.z);
+          heliObjects[i].group.visible = true;
+          heliObjects[i].selRing.visible = false;
+        }
+      }
+
+      // Frame the whole 5x5 board cleanly
+      camOrbit.theta = 0;
+      camOrbit.phi = 0.44;
+      camOrbit.radius = window.innerWidth < 600 ? 43.5 : 29.5;
+      updateCameraFromOrbit();
+
+      const banner = document.getElementById('suspense-banner');
+      banner.textContent = '🏎️💨 犯人逃走成功！全11ラウンドの追跡劇を再現...';
+      banner.classList.remove('hidden');
+
+      replayRouteGroup = new THREE.Group();
+      scene.add(replayRouteGroup);
+
+      escapeAnim = {
+        steps,
+        finalPos,
+        finalLiftKey: bKey(finalPos.r, finalPos.c),
+        simHelis: startHelis,
+        roundHistory: appState.roundHistory || {},
+        startTime: performance.now(),
+        stepInterval: 820, // enough time per round for simultaneous heli glide + building lift!
+        shownCount: 0,
+        helisTriggeredCount: 0,
+        activeLifts: [], // [{ key, startTime, duration, spot }]
+        finalTriggered: false,
+        finalTriggerTime: 0,
+        spotlightMesh: null,
+        finalCarMesh: null,
+        popMarkers: [],
+        onComplete
+      };
+    }
+
     function updateCameraFromOrbit() {
       const { theta, phi, radius, target } = camOrbit;
       camera.position.x = target.x + radius * Math.sin(phi) * Math.sin(theta);
@@ -1740,7 +1869,7 @@
       let lastPinchDist = null;
 
       const pickAt = (clientX, clientY) => {
-        if (appState.status !== 'playing' || appState.isAnimatingLift) return;
+        if (appState.status !== 'playing' || appState.isAnimatingLift || appState.isAnimatingEscape) return;
         const rect = dom.getBoundingClientRect();
         const ndc = new THREE.Vector2(
           ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -1951,6 +2080,198 @@
         }
       }
 
+      // Sequential Escape Replay Animation (R1 -> ... -> R11 -> Final Building Reveal!)
+      if (escapeAnim) {
+        const nowMs = performance.now();
+        const elapsed = nowMs - escapeAnim.startTime;
+
+        // Pop-in elastic scale for newly spawned trace markers
+        escapeAnim.popMarkers.forEach((pm) => {
+          const p = Math.min(1, (nowMs - pm.born) / 280);
+          const s = p < 0.7 ? (p / 0.7) * 1.22 : 1.22 - ((p - 0.7) / 0.3) * 0.22;
+          pm.mesh.scale.set(s, s, s);
+        });
+
+        // Update active simultaneous building-open lifts during replay
+        escapeAnim.activeLifts = escapeAnim.activeLifts.filter((l) => {
+          const le = nowMs - l.startTime;
+          const grp = buildingGroups[l.key];
+          const liftH = 2.35;
+          if (le < l.duration * 0.4) {
+            const p = le / (l.duration * 0.4);
+            const ease = 1 - Math.pow(1 - p, 3);
+            if (grp) { grp.position.y = liftH * ease; grp.rotation.z = 0.14 * ease; }
+            return true;
+          } else if (le < l.duration * 0.68) {
+            if (grp) { grp.position.y = liftH; grp.rotation.z = 0.14; }
+            return true;
+          } else if (le < l.duration) {
+            const p = (le - l.duration * 0.68) / (l.duration * 0.32);
+            if (grp) { grp.position.y = liftH * (1 - p); grp.rotation.z = 0.14 * (1 - p); }
+            return true;
+          } else {
+            if (grp) { grp.position.y = 0; grp.rotation.z = 0; }
+            if (l.spot) scene.remove(l.spot);
+            return false;
+          }
+        });
+
+        // Reveal each round's runner trace sequentially from Round 1
+        const targetCount = Math.min(escapeAnim.steps.length, Math.floor((elapsed - 350) / escapeAnim.stepInterval) + 1);
+        while (escapeAnim.shownCount < targetCount && targetCount > 0) {
+          const idx = escapeAnim.shownCount;
+          const st = escapeAnim.steps[idx];
+          const k = bKey(st.r, st.c);
+          const w = bldgToWorld(st.r, st.c);
+          const marker = createTraceMarker(st.round, buildingHeights[k] || 1.8);
+          marker.position.set(w.x, 0, w.z);
+          marker.scale.set(0.01, 0.01, 0.01);
+          scene.add(marker);
+          traceMarkers[k] = marker;
+          escapeAnim.popMarkers.push({ mesh: marker, born: nowMs });
+
+          const ts = getTraceStyle(st.round);
+          if (idx > 0) {
+            addRouteSegment(escapeAnim.steps[idx - 1], st, ts.hex);
+          }
+          playSFX('step', idx);
+
+          const banner = document.getElementById('suspense-banner');
+          if (st.round === 1) banner.textContent = `🟡 R1 スタート (${bLabel(st.r, st.c)}) & ヘリ追跡`;
+          else if (st.round === 6) banner.textContent = `🔴 R6 折り返し (${bLabel(st.r, st.c)}) & ヘリ追跡`;
+          else banner.textContent = `🔵 R${st.round} 逃走 (${bLabel(st.r, st.c)}) & ヘリ追跡`;
+
+          escapeAnim.shownCount++;
+        }
+
+        // Trigger all 3 helicopters' actions for that round simultaneously (180ms after trace appears)
+        const targetHeliCount = Math.min(escapeAnim.steps.length, Math.floor((elapsed - 530) / escapeAnim.stepInterval) + 1);
+        while (escapeAnim.helisTriggeredCount < targetHeliCount && targetHeliCount > 0) {
+          const idx = escapeAnim.helisTriggeredCount;
+          const roundNum = escapeAnim.steps[idx].round;
+          const rActs = escapeAnim.roundHistory[roundNum] || escapeAnim.roundHistory[String(roundNum)] || {};
+          let anySearch = false;
+
+          for (let hi = 0; hi < 3; hi++) {
+            const act = rActs[hi] || rActs[String(hi)];
+            if (!act) continue;
+            if (act.type === 'move' && act.to) {
+              const prev = escapeAnim.simHelis[hi];
+              if (prev) {
+                heliObjects[hi].facingAngle = Math.atan2(act.to.ic - prev.ic, act.to.ir - prev.ir);
+              }
+              escapeAnim.simHelis[hi] = { ir: act.to.ir, ic: act.to.ic };
+              const hw = intToWorld(act.to.ir, act.to.ic);
+              heliObjects[hi].targetPos.set(hw.x, 4.1, hw.z);
+            } else if (act.type === 'search' && typeof act.r === 'number') {
+              anySearch = true;
+              const hp = escapeAnim.simHelis[hi];
+              if (hp) {
+                const hw = intToWorld(hp.ir, hp.ic);
+                const bw = bldgToWorld(act.r, act.c);
+                heliObjects[hi].facingAngle = Math.atan2(bw.x - hw.x, bw.z - hw.z);
+              }
+              const lk = bKey(act.r, act.c);
+              const bw = bldgToWorld(act.r, act.c);
+              // Avoid duplicate lift on same building in same frame
+              if (!escapeAnim.activeLifts.some(l => l.key === lk)) {
+                const spot = new THREE.Mesh(
+                  new THREE.ConeGeometry(1.55, 4.8, 20, 1, true),
+                  new THREE.MeshBasicMaterial({
+                    color: 0xfef08a,
+                    transparent: true,
+                    opacity: 0.22,
+                    side: THREE.DoubleSide,
+                    depthWrite: false,
+                    blending: THREE.AdditiveBlending
+                  })
+                );
+                spot.position.set(bw.x, 2.5, bw.z);
+                scene.add(spot);
+                escapeAnim.activeLifts.push({ key: lk, startTime: nowMs, duration: 580, spot });
+              }
+            }
+          }
+          if (anySearch) playSFX('heliMove');
+          escapeAnim.helisTriggeredCount++;
+        }
+
+        // After all rounds finish, lift the final building & reveal the red getaway car!
+        const allStepsDoneTime = 350 + escapeAnim.steps.length * escapeAnim.stepInterval + 480;
+        if (!escapeAnim.finalTriggered && elapsed >= allStepsDoneTime) {
+          escapeAnim.finalTriggered = true;
+          escapeAnim.finalTriggerTime = nowMs;
+
+          const fp = escapeAnim.finalPos;
+          if (escapeAnim.steps.length > 0) {
+            addRouteSegment(escapeAnim.steps[escapeAnim.steps.length - 1], fp, 0xef4444);
+          }
+          const fw = bldgToWorld(fp.r, fp.c);
+          const spot = new THREE.Mesh(
+            new THREE.ConeGeometry(1.9, 5.4, 24, 1, true),
+            new THREE.MeshBasicMaterial({
+              color: 0xfef08a,
+              transparent: true,
+              opacity: 0.28,
+              side: THREE.DoubleSide,
+              depthWrite: false,
+              blending: THREE.AdditiveBlending
+            })
+          );
+          spot.position.set(fw.x, 2.8, fw.z);
+          scene.add(spot);
+          escapeAnim.spotlightMesh = spot;
+
+          const revealCar = buildGetawayCar(true);
+          revealCar.position.set(fw.x, 0.14, fw.z);
+          scene.add(revealCar);
+          escapeAnim.finalCarMesh = revealCar;
+
+          playSFX('win');
+          document.getElementById('suspense-banner').textContent =
+            `🏎️💨 最終地点 ${bLabel(fp.r, fp.c)} — 11ラウンド逃走成功！！`;
+        }
+
+        if (escapeAnim.finalTriggered) {
+          const fe = nowMs - escapeAnim.finalTriggerTime;
+          const grp = buildingGroups[escapeAnim.finalLiftKey];
+          const liftMax = 2.9;
+
+          if (fe < 700) {
+            const ease = 1 - Math.pow(1 - fe / 700, 3);
+            if (grp) {
+              grp.position.y = liftMax * ease;
+              grp.rotation.z = 0.16 * ease;
+            }
+          } else if (fe < 2300) {
+            if (grp) {
+              grp.position.y = liftMax;
+              grp.rotation.z = 0.16;
+            }
+            if (escapeAnim.finalCarMesh) {
+              escapeAnim.finalCarMesh.rotation.y += 0.035;
+            }
+          } else if (fe < 2750) {
+            const p = (fe - 2300) / 450;
+            if (grp) {
+              grp.position.y = liftMax * (1 - p);
+              grp.rotation.z = 0.16 * (1 - p);
+            }
+          } else {
+            // Complete! Keep route beam & traces visible, place main red car on roof, invoke callback
+            if (grp) { grp.position.y = 0; grp.rotation.z = 0; }
+            if (escapeAnim.spotlightMesh) scene.remove(escapeAnim.spotlightMesh);
+            if (escapeAnim.finalCarMesh) scene.remove(escapeAnim.finalCarMesh);
+            document.getElementById('suspense-banner').classList.add('hidden');
+            const cb = escapeAnim.onComplete;
+            escapeAnim = null;
+            appState.isAnimatingEscape = false;
+            sync3DVisuals();
+            if (cb) cb();
+          }
+        }
+      }
+
       renderer.render(scene, camera);
     }
 
@@ -1962,7 +2283,7 @@
     }
 
     function isMyTurn() {
-      if (appState.status !== 'playing' || appState.isAnimatingLift) return false;
+      if (appState.status !== 'playing' || appState.isAnimatingLift || appState.isAnimatingEscape) return false;
       if (appState.mode === 'local') return true;
       return appState.turn === appState.myRole;
     }
@@ -2111,6 +2432,7 @@
     }
 
     function sync3DVisuals() {
+      if (appState.isAnimatingEscape) return;
       const viewRole = getActiveRoleView();
 
       // 1. Red Getaway Car visibility
@@ -2481,6 +2803,8 @@
 
       const placed = appState.setupHelis.map(h => ({ ir: h.ir, ic: h.ic }));
       appState.helis = placed;
+      appState.initialHelis = placed.map(h => ({ ir: h.ir, ic: h.ic }));
+      appState.roundHistory = {};
       appState.setupHelis = [];
       appState.actedHelis = {};
       appState.selectedHeliIdx = 0;
@@ -2498,6 +2822,8 @@
             turn: 'runner',
             actedHelis: null,
             helis: { 0: placed[0], 1: placed[1], 2: placed[2] },
+            initialHelis: { 0: placed[0], 1: placed[1], 2: placed[2] },
+            roundHistory: null,
             lastEvent: { type: 'setupChaser', msg: '警察がヘリ3機を配置！続いて犯人が車を隠すビルを選びます', ts: Date.now() }
           });
         } catch (err) {
@@ -2522,21 +2848,26 @@
       appState.helis = updatedHelis;
       appState.actedHelis = nextActed;
       appState.selectedIntersection = null;
+      if (!appState.roundHistory[appState.round]) appState.roundHistory[appState.round] = {};
+      appState.roundHistory[appState.round][idx] = { type: 'move', to: { ir: target.ir, ic: target.ic } };
 
       // All 3 helis done on final round (R11) without catching Runner -> Runner wins!
       if (allActed && appState.round >= MAX_ROUNDS) {
         if (appState.mode === 'local') {
-          playSFX('win');
           appState.status = 'finished';
           appState.winner = 'runner';
           appState.winReason = `${MAX_ROUNDS}ラウンド逃げ切りました！`;
           appState.revealedRunnerPos = { ...appState.runnerPos };
           appState.revealedTraces = { ...appState.secretTraces };
-          showResultModal();
           updateHUD();
+          playEscapeReplayAnimation(appState.revealedTraces, appState.revealedRunnerPos, () => {
+            showResultModal();
+            updateHUD();
+          });
         } else if (roomRef) {
           await roomRef.child('state').update({
             helis: { 0: updatedHelis[0], 1: updatedHelis[1], 2: updatedHelis[2] },
+            [`roundHistory/${appState.round}/${idx}`]: { type: 'move', to: { ir: target.ir, ic: target.ic } },
             actedHelis: nextActed,
             turn: 'resolving'
           });
@@ -2570,6 +2901,7 @@
           const nextRound = allActed ? appState.round + 1 : appState.round;
           await roomRef.child('state').update({
             helis: { 0: updatedHelis[0], 1: updatedHelis[1], 2: updatedHelis[2] },
+            [`roundHistory/${appState.round}/${idx}`]: { type: 'move', to: { ir: target.ir, ic: target.ic } },
             round: nextRound,
             actedHelis: allActed ? null : nextActed,
             turn: allActed ? 'runner' : 'chaser',
@@ -2601,6 +2933,8 @@
       appState.selectedBuilding = null;
 
       if (appState.mode === 'local') {
+        if (!appState.roundHistory[appState.round]) appState.roundHistory[appState.round] = {};
+        appState.roundHistory[appState.round][idx] = { type: 'search', r: target.r, c: target.c };
         const res = evaluateSearchOnRunner(target.r, target.c);
         updateHUD();
         playBuildingLiftAnimation(target.r, target.c, res.outcome, res.traceRound, () => {
@@ -2662,14 +2996,16 @@
       const allActed = getRemainingHeliCount(nextActed) === 0;
 
       if (allActed && appState.round >= MAX_ROUNDS) {
-        playSFX('win');
         appState.status = 'finished';
         appState.winner = 'runner';
         appState.winReason = `${MAX_ROUNDS}ラウンド逃げ切りました！`;
         appState.revealedRunnerPos = { ...appState.runnerPos };
         appState.revealedTraces = { ...appState.secretTraces };
-        showResultModal();
         updateHUD();
+        playEscapeReplayAnimation(appState.revealedTraces, appState.revealedRunnerPos, () => {
+          showResultModal();
+          updateHUD();
+        });
         return;
       }
 
@@ -2733,6 +3069,7 @@
         }
 
         const patch = {
+          [`roundHistory/${appState.round}/${req.heliIdx}`]: { type: 'search', r: req.r, c: req.c },
           lastEvent: {
             type: 'searchResult',
             outcome: res.outcome,
@@ -2793,12 +3130,16 @@
         document.getElementById('result-pos-info').textContent =
           `逃走車の最終位置: ${bLabel(appState.revealedRunnerPos.r, appState.revealedRunnerPos.c)}`;
       }
-      if (appState.mode === 'online') playSFX(didIWin ? 'win' : 'lose');
+      const replayBtn = document.getElementById('btn-replay-route');
+      replayBtn.classList.toggle('hidden', !appState.revealedRunnerPos);
+      if (appState.mode === 'online' && !isRunnerWin) playSFX(didIWin ? 'win' : 'lose');
       overlay.classList.remove('hidden');
     }
 
     function resetGameState() {
       if (liftAnim) finishLiftCleanup();
+      clearReplayRoute();
+      appState.escapeReplayPlayed = false;
       appState.phase = 'setup_chaser';
       appState.round = 1;
       appState.turn = 'chaser';
@@ -2807,6 +3148,8 @@
       appState.runnerPos = null;
       appState.secretTraces = {};
       appState.helis = [];
+      appState.initialHelis = [];
+      appState.roundHistory = {};
       appState.actedHelis = {};
       appState.setupHelis = [];
       appState.discoveredTraces = {};
@@ -3028,11 +3371,8 @@
           resetCamera();
           showToast('相手が参加しました！ゲーム開始！');
         }
-        if (meta.status === 'finished' && prevStatus !== 'finished') {
-          // If a lift animation is playing (e.g. caught!), wait for it to finish before showing Result modal
-          if (!appState.isAnimatingLift) {
-            showResultModal();
-          }
+        if (meta.status === 'finished') {
+          maybeTriggerOnlineFinish();
         }
         if (meta.status === 'playing') {
           document.getElementById('result-overlay').classList.add('hidden');
@@ -3055,6 +3395,10 @@
         } else {
           appState.helis = [];
         }
+        if (st.initialHelis) {
+          appState.initialHelis = [st.initialHelis[0], st.initialHelis[1], st.initialHelis[2]].filter(Boolean);
+        }
+        appState.roundHistory = st.roundHistory || {};
         appState.discoveredTraces = st.discoveredTraces || {};
         appState.checkedEmpty = st.checkedEmpty || {};
 
@@ -3063,7 +3407,7 @@
           if (st.lastEvent.type === 'searchResult' && typeof st.lastEvent.r === 'number') {
             playBuildingLiftAnimation(st.lastEvent.r, st.lastEvent.c, st.lastEvent.outcome, st.lastEvent.traceRound, () => {
               showToast(st.lastEvent.msg, 2400);
-              if (appState.status === 'finished') showResultModal();
+              if (appState.status === 'finished') maybeTriggerOnlineFinish();
               updateHUD();
             });
           } else {
@@ -3085,7 +3429,11 @@
         const rv = snap.val();
         appState.revealedRunnerPos = (rv && rv.runnerPos) || null;
         appState.revealedTraces = (rv && rv.traces) || {};
-        sync3DVisuals();
+        if (appState.status === 'finished') {
+          maybeTriggerOnlineFinish();
+        } else {
+          sync3DVisuals();
+        }
       });
 
       if (appState.myRole === 'runner') {
@@ -3104,6 +3452,21 @@
             tryResolvePendingSearch();
           }
         });
+      }
+    }
+
+    function maybeTriggerOnlineFinish() {
+      if (appState.status !== 'finished' || appState.isAnimatingLift || appState.isAnimatingEscape) return;
+      if (appState.winner === 'runner') {
+        if (!appState.revealedRunnerPos) return; // wait for reveal node
+        if (!appState.escapeReplayPlayed) {
+          playEscapeReplayAnimation(appState.revealedTraces, appState.revealedRunnerPos, () => {
+            showResultModal();
+            updateHUD();
+          });
+        }
+      } else {
+        showResultModal();
       }
     }
 
@@ -3215,6 +3578,13 @@
       document.getElementById('btn-lobby-help').addEventListener('click', () => { playSFX('click'); document.getElementById('help-overlay').classList.remove('hidden'); });
       document.getElementById('btn-close-help').addEventListener('click', () => { playSFX('click'); document.getElementById('help-overlay').classList.add('hidden'); });
 
+      document.getElementById('btn-replay-route').addEventListener('click', () => {
+        playSFX('click');
+        playEscapeReplayAnimation(appState.revealedTraces, appState.revealedRunnerPos, () => {
+          showResultModal();
+          updateHUD();
+        });
+      });
       document.getElementById('btn-rematch').addEventListener('click', requestRematch);
       document.getElementById('btn-back-lobby').addEventListener('click', backToLobby);
 
